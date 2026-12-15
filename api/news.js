@@ -1,0 +1,86 @@
+const { getJSON, setJSON } = require('../lib/store');
+const { approvedDevice } = require('../lib/auth');
+
+// Headlines from a public Brazilian RSS feed, cached ~30 min in KV.
+// Only approved devices. Titles + source + time only; never full text.
+const FEEDS = process.env.NEWS_RSS_URL
+  ? [{ url: process.env.NEWS_RSS_URL, source: process.env.NEWS_SOURCE || 'Notícias' }]
+  : [
+      { url: 'https://g1.globo.com/rss/g1/', source: 'G1' },
+      { url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', source: 'Agência Brasil' },
+      { url: 'https://rss.uol.com.br/feed/noticias.xml', source: 'UOL' },
+    ];
+const CACHE_KEY = 'painel:news';
+const CACHE_MS = 30 * 60 * 1000;
+
+function decodeEntities(s) {
+  return String(s || '')
+    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/&amp;/g, '&')
+    .replace(/<[^>]*>/g, '')
+    .trim();
+}
+
+function parseFeed(xml, source) {
+  const items = [];
+  const blocks = String(xml).split(/<item[\s>]/).slice(1);
+  for (const block of blocks) {
+    if (items.length >= 8) break;
+    const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
+    const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
+    const title = titleMatch ? decodeEntities(titleMatch[1]) : '';
+    if (!title) continue;
+    let time = '';
+    if (dateMatch) {
+      const d = new Date(decodeEntities(dateMatch[1]));
+      if (!isNaN(d.getTime())) {
+        try {
+          time = d.toLocaleTimeString('pt-BR', {
+            timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false,
+          });
+        } catch (e) { time = ''; }
+      }
+    }
+    items.push({ title, source, time });
+  }
+  return items;
+}
+
+module.exports = async (req, res) => {
+  if (req.method !== 'GET') return res.status(405).json({ error: 'method' });
+  const device = await approvedDevice(req);
+  if (!device) return res.status(403).json({ status: 'not-approved' });
+
+  const cached = await getJSON(CACHE_KEY, null);
+  const now = Date.now();
+  if (cached && cached.fetchedAt && now - cached.fetchedAt < CACHE_MS && cached.items) {
+    return res.status(200).json({ items: cached.items, cached: true });
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    let items = [];
+    let lastError = null;
+    for (const feed of FEEDS) {
+      try {
+        const feedRes = await fetch(feed.url, {
+          headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PainelDaCasa/1.0)' },
+          signal: controller.signal,
+        });
+        if (!feedRes.ok) throw new Error('feed ' + feedRes.status);
+        items = parseFeed(await feedRes.text(), feed.source);
+        if (items.length) break;
+      } catch (e) { lastError = e; }
+    }
+    clearTimeout(timer);
+    if (!items.length) throw lastError || new Error('empty feed');
+    await setJSON(CACHE_KEY, { fetchedAt: now, items });
+    return res.status(200).json({ items, cached: false });
+  } catch (e) {
+    // Graceful fallback: stale cache if we have it, else empty list.
+    if (cached && cached.items) return res.status(200).json({ items: cached.items, cached: true, stale: true });
+    return res.status(200).json({ items: [], error: 'news unavailable' });
+  }
+};

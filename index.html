@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Painel da Casa</title>
+<style>
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,Helvetica,Arial,sans-serif; background:#000; color:#f2f2f2;
+         margin:0; min-height:100vh; padding:24px 20px 40px; }
+  .wrap { max-width:640px; margin:0 auto; }
+  #clock { font-size:84px; font-weight:700; line-height:1; letter-spacing:1px; }
+  #date { color:#9a9a9a; font-size:20px; margin:6px 0 28px; text-transform:capitalize; }
+  .label { color:#8a8a8a; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; }
+  .balance { font-size:60px; font-weight:700; color:#2ecc71; line-height:1.1; margin:4px 0 2px; }
+  .spent { color:#c9c9c9; font-size:19px; margin-bottom:22px; }
+  .row { display:flex; margin:0 -8px 22px; }
+  .cell { flex:1; padding:0 8px; }
+  .value { font-size:27px; font-weight:600; margin-top:3px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:1.5px; color:#8a8a8a;
+       margin:30px 0 10px; font-weight:600; }
+  .item { padding:10px 0; border-top:1px solid #222; font-size:18px; }
+  .item .when { color:#2ecc71; font-weight:600; margin-right:10px; white-space:nowrap; }
+  .news .item { font-size:17px; line-height:1.35; }
+  .meta { color:#8a8a8a; font-size:13px; margin-top:3px; }
+  .muted { color:#8a8a8a; font-size:15px; }
+  .code { font-size:46px; letter-spacing:8px; font-weight:700; margin:18px 0; }
+  .center { text-align:center; padding-top:12vh; }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="muted">Carregando…</p></div>
+<script>
+// Vanilla JS, iOS 15 Safari friendly: no modules, no optional chaining.
+function rand(n){var s='';var c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for(var i=0;i<n;i++){s+=c.charAt(Math.floor(Math.random()*c.length));}return s;}
+var deviceId=localStorage.getItem('painel:deviceId');
+var secret=localStorage.getItem('painel:secret');
+if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
+  localStorage.setItem('painel:deviceId',deviceId);localStorage.setItem('painel:secret',secret);}
+var app=document.getElementById('app');
+var state=null, news=null, approved=false, stateTimer=null;
+
+function esc(s){return String(s===null||s===undefined?'':s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function money(v){if(v===null||v===undefined)return'—';
+  var parts=Number(v).toFixed(2).split('.');
+  parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return 'R$ '+parts.join(',');}
+function pad(n){return ('0'+n).slice(-2);}
+function tick(){
+  var c=document.getElementById('clock'), d=document.getElementById('date');
+  if(!c)return;
+  var now=new Date();
+  // Device is in Blumenau; format explicitly for America/Sao_Paulo when supported.
+  try{
+    c.textContent=now.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    if(d)d.textContent=now.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'});
+  }catch(e){
+    c.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  }
+}
+function remindersHtml(){
+  var r=(state&&state.reminders)||[];
+  if(!r.length)return '<p class="muted">Nenhum lembrete.</p>';
+  var h='';
+  for(var i=0;i<r.length;i++){
+    h+='<div class="item"><span class="when">'+esc(r[i].when)+'</span>'+esc(r[i].text)+'</div>';
+  }
+  return h;
+}
+function newsHtml(){
+  if(!news)return '<p class="muted">Carregando notícias…</p>';
+  if(!news.length)return '<p class="muted">Notícias indisponíveis agora.</p>';
+  var h='';
+  for(var i=0;i<news.length;i++){
+    h+='<div class="item">'+esc(news[i].title)
+      +'<div class="meta">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')+'</div></div>';
+  }
+  return h;
+}
+function render(){
+  if(!approved||!state)return;
+  app.innerHTML='<div id="clock"></div><div id="date"></div>'
+    +'<div class="label">Saldo ' + esc(state.monthLabel||'') + '</div>'
+    +'<div class="balance">'+money(state.balance)+'</div>'
+    +'<div class="spent">Já gasto: '+money(state.spent)+'</div>'
+    +'<div class="row">'
+    +'<div class="cell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
+    +'<div class="cell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
+    +'</div>'
+    +'<div class="row">'
+    +'<div class="cell"><div class="label">VR Felipe</div><div class="value">'+money(state.vrFelipe)+'</div></div>'
+    +'<div class="cell"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
+    +'</div>'
+    +(state.note?'<p class="muted">'+esc(state.note)+'</p>':'')
+    +'<h2>Próximos lembretes</h2>'+remindersHtml()
+    +'<h2>Notícias</h2><div class="news">'+newsHtml()+'</div>';
+  tick();
+}
+function renderPending(code){
+  app.innerHTML='<div class="center"><div class="label">Painel da Casa</div>'
+    +'<p>Este aparelho está aguardando aprovação.</p>'
+    +'<div class="code">'+esc(code)+'</div>'
+    +'<p class="muted">Peça para o Haag aprovar este código no Muse.<br>Esta tela atualiza sozinha.</p></div>';
+}
+function renderDenied(){
+  app.innerHTML='<div class="center"><div class="label">Painel da Casa</div>'
+    +'<p>Acesso não aprovado para este aparelho.</p></div>';
+}
+function get(path,cb){
+  var xhr=new XMLHttpRequest();xhr.open('GET',path,true);
+  xhr.setRequestHeader('x-device-id',deviceId);
+  xhr.setRequestHeader('x-device-secret',secret);
+  xhr.onload=function(){cb(xhr.status,xhr.responseText);};
+  xhr.onerror=function(){cb(0,'');};
+  xhr.send();
+}
+function loadNews(){
+  get('/api/news',function(status,text){
+    if(status===200){try{news=JSON.parse(text).items||[];}catch(e){news=[];}}
+    else if(!news){news=[];}
+    render();
+  });
+}
+function loadState(){
+  get('/api/state',function(status,text){
+    if(status===200){
+      try{state=JSON.parse(text);}catch(e){}
+      render();
+    }else if(status===403){
+      approved=false;
+      if(stateTimer){clearInterval(stateTimer);stateTimer=null;}
+      check();
+    }
+  });
+}
+function check(){
+  var xhr=new XMLHttpRequest();xhr.open('POST','/api/device',true);
+  xhr.setRequestHeader('Content-Type','application/json');
+  xhr.onload=function(){
+    try{
+      var r=JSON.parse(xhr.responseText);
+      if(r.status==='approved'){
+        approved=true;
+        loadState();loadNews();
+        if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();},60000);}
+      }else if(r.status==='denied'){renderDenied();setTimeout(check,30000);}
+      else{renderPending(r.code||'');setTimeout(check,10000);}
+    }catch(e){setTimeout(check,10000);}
+  };
+  xhr.onerror=function(){setTimeout(check,10000);};
+  xhr.send(JSON.stringify({deviceId:deviceId,secret:secret,name:navigator.platform||'Aparelho'}));
+}
+setInterval(tick,1000);
+check();
+</script>
+</body>
+</html>
