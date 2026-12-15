@@ -35,6 +35,16 @@ module.exports = async (req, res) => {
   }
 
   if (req.method === 'PUT') {
+    if (body.photo && typeof body.photo === 'object' && body.photo.dataBase64) {
+      const photo = {
+        contentType: body.photo.contentType || 'image/jpeg',
+        dataBase64: body.photo.dataBase64,
+        caption: body.photo.caption || '',
+        updatedAt: new Date().toISOString(),
+      };
+      await setJSON('painel:photo', photo);
+      return res.status(200).json({ photo: true, updatedAt: photo.updatedAt });
+    }
     if (!body.state || typeof body.state !== 'object') return res.status(400).json({ error: 'state' });
     const state = Object.assign({}, body.state, { updatedAt: new Date().toISOString() });
     await setJSON('painel:state', state);

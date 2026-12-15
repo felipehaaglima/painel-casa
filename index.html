@@ -89,6 +89,8 @@
   .hcol .card { background:#f2f2f2; border-radius:.7vmin .7vmin 0 0; }
   .hdays { display:flex; } .hdays div { flex:1; text-align:center; color:#8a8a8a; font-size:2.6vmin; padding-top:.8vh; }
   .legend { font-size:3vmin; color:#c9c9c9; } .legend b.vr { color:#2ecc71; }
+  .page.photo { padding:0; }
+  .page.photo img { width:100%; height:100%; object-fit:cover; display:block; }
   .center { text-align:center; align-items:center; }
   .code { font-size:13vmin; letter-spacing:2vw; font-weight:700; margin:4vh 0; color:#2ecc71; }
   .big-msg { font-size:5.5vmin; line-height:1.4; }
@@ -121,7 +123,7 @@ if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
 var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
 var state=null, news=null, weather=null, approved=false, stateTimer=null;
-var page=0, pageCount=6, rotateTimer=null;
+var page=0, pageCount=7, rotateTimer=null;
 
 function esc(s){return String(s===null||s===undefined?'':s)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -267,7 +269,10 @@ function render(){
 
     +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
 
-    +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>';
+    +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
+
+    +'<div class="page photo">'+(photoUrl?'<img src="'+photoUrl+'" alt="">'
+      :'<div style="padding:6vh 6vw"><p class="muted">Foto do casal a caminho…</p></div>')+'</div>';
   showPage(page);
   tick();
 }
@@ -331,6 +336,17 @@ function headerHtml(){
     +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>';
 }
 function weatherHtml(){ return weatherCols(); }
+function loadPhoto(){
+  if(!approved)return;
+  fetch('/api/photo',{headers:deviceHeaders()}).then(function(r){
+    if(!r.ok)throw new Error('photo');
+    return r.blob();
+  }).then(function(b){
+    if(photoUrl)URL.revokeObjectURL(photoUrl);
+    photoUrl=URL.createObjectURL(b);
+    render();
+  }).catch(function(){});
+}
 function loadWeather(){
   get('/api/weather',function(status,text){
     if(status===200){try{weather=JSON.parse(text).weather;}catch(e){}}
@@ -356,9 +372,9 @@ function check(){
     try{
       var r=JSON.parse(xhr.responseText);
       if(r.status==='approved'){
-        if(!approved){page=0;pageCount=6;scheduleRotate(10000);}
+        if(!approved){page=0;pageCount=7;scheduleRotate(10000);}
         approved=true;
-        loadState();loadNews();loadWeather();
+        loadState();loadNews();loadWeather();loadPhoto();
         if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
       }else if(r.status==='denied'){approved=false;renderDenied();setTimeout(check,30000);}
       else{approved=false;renderPending(r.code||'');setTimeout(check,10000);}
