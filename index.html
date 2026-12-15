@@ -238,8 +238,7 @@ function render(){
   var catTotal=0,cats=state.categories||[];
   for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
   app.innerHTML=
-    '<div class="page"><div class="toprow"><div><div class="clock"></div><div class="date"></div></div>'
-    +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>'
+    '<div class="page">'+headerHtml()
     +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
     +'<div class="spent">Sem descontos: '+money(done)+'</div></div>'
