@@ -93,6 +93,13 @@
   .focus .flabel { color:#8a8a8a; font-size:4.5vmin; text-transform:uppercase; letter-spacing:3px; }
   .focus .fvalue { font-size:24vmin; font-weight:700; line-height:1.05; white-space:nowrap; }
   .focus .fsub { color:#c9c9c9; font-size:5.5vmin; margin-top:2vh; line-height:1.5; }
+  #chooser { position:fixed; top:0; left:0; right:0; bottom:0; background:#000; z-index:20;
+             display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
+  #chooser button { background:#141414; color:#f2f2f2; border:1px solid #333; border-radius:2vmin;
+             font-size:5vmin; font-weight:700; text-align:left; padding:2.5vh 5vw; margin-top:2.5vh; }
+  #chooser button small { display:block; color:#8a8a8a; font-size:3.2vmin; font-weight:400; margin-top:.8vh; }
+  #visionBtn { position:fixed; right:3vw; bottom:2.5vh; z-index:15; background:transparent;
+             color:#555; border:1px solid #2a2a2a; border-radius:2vmin; font-size:2.6vmin; padding:.8vh 2vw; }
   .page.photo { padding:0; }
   .page.photo img { width:100%; height:100%; object-fit:cover; display:block; }
   .center { text-align:center; align-items:center; }
@@ -133,6 +140,7 @@
 <body>
 <div id="app"><div class="page active center"><p class="muted">Carregando…</p></div></div>
 <div id="dots"></div>
+<button id="visionBtn">visão</button>
 <script>
 // Vanilla JS, iOS 15 Safari friendly: no modules, no optional chaining.
 function rand(n){var s='';var c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -145,6 +153,7 @@ var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
 var state=null, news=null, weather=null, approved=false, stateTimer=null;
 var page=0, pageCount=6, rotateTimer=null;
+var vision=localStorage.getItem('painel:vision')||'';
 
 function esc(s){return String(s===null||s===undefined?'':s)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -259,7 +268,7 @@ function render(){
   for(i=0;i<revenues.length;i++)if(!revenues[i].food)revTotal+=Number(revenues[i].value||0);
   var catTotal=0,cats=state.categories||[];
   for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
-  app.innerHTML=
+  var allPages=
     '<div class="page">'+headerHtml()
     +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
@@ -273,17 +282,17 @@ function render(){
     +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
     +'</div></div>'
 
-    +'<div class="page">'+headerHtml()+'<div class="focus">'
+    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
     +'<div class="flabel">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="fvalue green">'+money(state.balance)+'</div>'
     +'<div class="fsub">Sem descontos: '+money(done)+'</div></div></div>'
 
-    +'<div class="page">'+headerHtml()+'<div class="focus">'
+    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
     +'<div class="flabel">Descontos do saldo</div>'
     +'<div class="fvalue">'+money(scheduled+forecast)+'</div>'
     +'<div class="fsub">Agendado: '+money(scheduled)+'<br>Previsto: '+money(forecast)+'</div></div></div>'
 
-    +'<div class="page">'+headerHtml()+'<div class="focus">'
+    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
     +'<div class="flabel">Pode gastar por dia</div>'
     +'<div class="fvalue green">'+money(state.perDay)+'</div>'
     +'<div class="fsub">Por dia não útil: '+money(state.perNonWorkingDay)
@@ -308,8 +317,42 @@ function render(){
 
     +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
 ;
+  app.innerHTML=allPages;
+  if(vision==='normal'||vision==='focus'){
+    var ps=app.getElementsByClassName('page');
+    for(var k=ps.length-1;k>=0;k--){
+      var isFocus=ps[k].getAttribute('data-v')==='focus';
+      if((vision==='normal'&&isFocus)||(vision==='focus'&&!isFocus&&k<4))
+        ps[k].parentNode.removeChild(ps[k]);
+    }
+  }
+  if(!vision)showChooser();
   showPage(page);
   tick();
+}
+document.getElementById('visionBtn').onclick=function(ev){
+  ev.stopPropagation();showChooser();
+};
+function showChooser(){
+  var old=document.getElementById('chooser');
+  if(old)old.parentNode.removeChild(old);
+  var d=document.createElement('div');
+  d.id='chooser';
+  d.innerHTML='<div class="label">Painel da Casa</div>'
+    +'<p class="big-msg">Qual visão tu quer neste aparelho?</p>'
+    +'<button data-vision="normal">Normal<small>os 6 slides de sempre</small></button>'
+    +'<button data-vision="focus">Foco<small>zoom em cada valor, pra ler de longe</small></button>'
+    +'<button data-vision="complete">Completa<small>normal + foco, tudo junto</small></button>';
+  document.body.appendChild(d);
+  var btns=d.getElementsByTagName('button');
+  for(var i=0;i<btns.length;i++){
+    btns[i].onclick=function(){
+      vision=this.getAttribute('data-vision');
+      localStorage.setItem('painel:vision',vision);
+      d.parentNode.removeChild(d);
+      page=0;render();
+    };
+  }
 }
 function renderPending(code){
   pageCount=1;
