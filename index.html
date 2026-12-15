@@ -123,7 +123,7 @@ if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
 var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
 var state=null, news=null, weather=null, approved=false, stateTimer=null;
-var page=0, pageCount=7, rotateTimer=null;
+var page=0, pageCount=6, rotateTimer=null;
 
 function esc(s){return String(s===null||s===undefined?'':s)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -269,9 +269,7 @@ function render(){
     +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
 
     +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
-
-    +'<div class="page photo">'+(photoUrl?'<img src="'+photoUrl+'" alt="">'
-      :'<div style="padding:6vh 6vw"><p class="muted">Foto do casal a caminho…</p></div>')+'</div>';
+;
   showPage(page);
   tick();
 }
@@ -371,7 +369,7 @@ function check(){
     try{
       var r=JSON.parse(xhr.responseText);
       if(r.status==='approved'){
-        if(!approved){page=0;pageCount=7;scheduleRotate(10000);}
+        if(!approved){page=0;pageCount=6;scheduleRotate(10000);}
         approved=true;
         loadState();loadNews();loadWeather();loadPhoto();
         if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
