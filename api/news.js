@@ -10,7 +10,7 @@ const FEEDS = process.env.NEWS_RSS_URL
       { url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', source: 'Agência Brasil' },
       { url: 'https://rss.uol.com.br/feed/noticias.xml', source: 'UOL' },
     ];
-const CACHE_KEY = 'painel:news';
+const CACHE_KEY = 'painel:news:blumenau2';
 const CACHE_MS = 30 * 60 * 1000;
 
 function decodeEntities(s) {
@@ -25,6 +25,7 @@ function decodeEntities(s) {
 
 function parseFeed(xml, source) {
   const items = [];
+  const seen = {};
   const blocks = String(xml).split(/<item[\s>]/).slice(1);
   for (const block of blocks) {
     if (items.length >= 8) break;
@@ -50,8 +51,15 @@ function parseFeed(xml, source) {
         } catch (e) { time = ''; }
       }
     }
-    items.push({ title, source: itemSource, time });
+    const localSources = ['ND Mais','O Município','NSC Total','Pancho','Informe Blumenau','Farol Blumenau','Prefeitura de Blumenau','prefeitura – blumenau','OCP News','Blog do Jaime','AJ Notícias'];
+    const isLocal = localSources.indexOf(itemSource) >= 0;
+    if (!isLocal && title.toLowerCase().indexOf('blumenau') < 0) continue;
+    const key = title.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,6).join(' ');
+    if (seen[key]) continue;
+    seen[key] = true;
+    items.push({ title, source: itemSource, time, local: isLocal });
   }
+  items.sort((a,b)=>(b.local?1:0)-(a.local?1:0));
   return items;
 }
 

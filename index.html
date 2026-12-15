@@ -28,8 +28,8 @@
           transition:opacity .6s ease, transform .6s ease, visibility .6s; }
   .page.active { opacity:1; visibility:visible; transform:translateX(0); }
   .label { color:#8a8a8a; font-size:3.2vmin; text-transform:uppercase; letter-spacing:2px; }
-  #clock { font-size:19vmin; font-weight:700; line-height:1; letter-spacing:1px; white-space:nowrap; }
-  #date { color:#9a9a9a; font-size:4.6vmin; margin:1.5vh 0 5vh; text-transform:capitalize; }
+  .clock { font-size:19vmin; font-weight:700; line-height:1; letter-spacing:1px; white-space:nowrap; }
+  .date { color:#9a9a9a; font-size:4.6vmin; margin:1.5vh 0 5vh; text-transform:capitalize; }
   .balance { font-size:15vmin; font-weight:700; color:#2ecc71; line-height:1.05; white-space:nowrap; }
   .spent { color:#c9c9c9; font-size:4.8vmin; margin-top:1.5vh; }
   .grid { display:flex; flex-wrap:wrap; }
@@ -41,10 +41,10 @@
   .item { padding:2vh 0; border-top:1px solid #222; font-size:4.6vmin; line-height:1.3;
           overflow:hidden; }
   .item .when { color:#2ecc71; font-weight:700; margin-right:2vw; white-space:nowrap; }
-  .news .item { font-size:4.2vmin; }
+  .news .item { font-size:3.5vmin; line-height:1.18; padding:1.1vh 0; }
   .news .title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
                  overflow:hidden; }
-  .meta { color:#8a8a8a; font-size:3.2vmin; margin-top:.6vh; }
+  .meta { color:#8a8a8a; font-size:2.7vmin; margin-top:.3vh; }
   .muted { color:#8a8a8a; font-size:4vmin; }
   .toprow { display:flex; justify-content:space-between; align-items:flex-start; }
   .weather { text-align:right; padding-top:1vh; }
@@ -59,8 +59,8 @@
   .bottomrow .bcell.right { text-align:right; }
   .header { display:flex; justify-content:space-between; align-items:flex-start;
             border-bottom:1px solid #222; padding-bottom:1.6vh; margin-bottom:2.2vh; }
-  .header #clock { font-size:9vmin; }
-  .header #date { font-size:3.4vmin; margin:.6vh 0 0; }
+  .header .clock { font-size:9vmin; }
+  .header .date { font-size:3.4vmin; margin:.6vh 0 0; }
   .wcols { display:flex; text-align:center; }
   .wcol { width:17vmin; }
   .wcol svg { width:7.5vmin; height:7.5vmin; }
@@ -98,7 +98,7 @@
                border-radius:50%; background:#333; margin:0 1vw; }
   #dots span.on { background:#2ecc71; }
   @media (orientation:portrait) {
-    #clock { font-size:16.5vw; }
+    .clock { font-size:16.5vw; }
     .balance { font-size:14.5vw; }
     .cell { width:100%; padding:2.6vh 0; }
     .value { font-size:11vw; }
@@ -132,15 +132,17 @@ function money(v){if(v===null||v===undefined)return'—';
   return (neg?'-':'')+'R$ '+parts.join(',');}
 function pad(n){return ('0'+n).slice(-2);}
 function tick(){
-  var c=document.getElementById('clock'), d=document.getElementById('date');
-  if(!c)return;
-  var now=new Date();
+  var clocks=document.getElementsByClassName('clock');
+  var dates=document.getElementsByClassName('date');
+  var now=new Date(), timeText, dateText='';
   try{
-    c.textContent=now.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
-    if(d)d.textContent=now.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'});
+    timeText=now.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    dateText=now.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'});
   }catch(e){
-    c.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+    timeText=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
   }
+  for(var i=0;i<clocks.length;i++)clocks[i].textContent=timeText;
+  for(var j=0;j<dates.length;j++)dates[j].textContent=dateText;
 }
 function isLandscape(){return window.innerWidth>window.innerHeight;}
 function remindersHtml(){
@@ -234,7 +236,7 @@ function render(){
   var catTotal=0,cats=state.categories||[];
   for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
   app.innerHTML=
-    '<div class="page"><div class="toprow"><div><div id="clock"></div><div id="date"></div></div>'
+    '<div class="page"><div class="toprow"><div><div class="clock"></div><div class="date"></div></div>'
     +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>'
     +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
@@ -325,7 +327,7 @@ function weatherCols(){
   return h+'</div>';
 }
 function headerHtml(){
-  return '<div class="header"><div><div id="clock"></div><div id="date"></div></div>'
+  return '<div class="header"><div><div class="clock"></div><div class="date"></div></div>'
     +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>';
 }
 function weatherHtml(){ return weatherCols(); }
