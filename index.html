@@ -257,6 +257,32 @@ function histogramHtml(){
   h+='</div><p class="legend"><b class="vr">■</b> VR &nbsp; <b>■</b> Cartões &nbsp; média R$ '+avg+'/dia</p>';
   return h;
 }
+function todaySpend(st){
+  var days=(st&&st.histogram)||[];
+  if(!days.length)return 0;
+  var d=days[days.length-1];
+  return Number(d.vr||0)+Number(d.card||0);
+}
+function nextReminderZoom(st){
+  var r=(st&&st.reminders)||[];
+  if(!r.length)return '';
+  return zoomPage('Próximo lembrete',esc(r[0].when),esc(r[0].text),'green');
+}
+function newsZoom(i){
+  if(!news||!news[i])return '';
+  return '<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
+    +'<div class="flabel">Notícias de Blumenau</div>'
+    +'<div class="fvalue" style="font-size:9vmin;white-space:normal;line-height:1.2">'
+    +esc(news[i].title)+'</div>'
+    +'<div class="fsub">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')
+    +'</div></div></div>';
+}
+function zoomPage(label,value,sub,color){
+  return '<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
+    +'<div class="flabel">'+label+'</div>'
+    +'<div class="fvalue '+(color||'')+'">'+value+'</div>'
+    +(sub?'<div class="fsub">'+sub+'</div>':'')+'</div></div>';
+}
 function render(){
   if(!approved||!state)return;
   var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
@@ -304,25 +330,36 @@ function render(){
     +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
     +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
     +'</div></div>'
+    +zoomPage('Próximos pagamentos',money(payTotal),
+      payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
+    +zoomPage('Próximas receitas',money(revTotal),
+      revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'','green')
 
     +'<div class="page">'+headerHtml()
     +'<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
     +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
     +categoriesHtml()+'</div>'
+    +zoomPage('Gastos nos cartões',money(catTotal),
+      cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'','green')
+    +(cats.length>1?zoomPage(esc(cats[1].name),money(cats[1].value),
+      'Segunda maior categoria nos cartões',''):'')
 
     +'<div class="page">'+headerHtml()
     +'<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml()+'</div>'
+    +zoomPage('Gasto de hoje',money(todaySpend(state)),
+      'VR + cartões · média do mês no histograma','')
 
     +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
+    +nextReminderZoom(state)
 
     +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
+    +newsZoom(0)+newsZoom(1)
 ;
   app.innerHTML=allPages;
-  if(vision==='normal'||vision==='focus'){
+  if(vision==='normal'){
     var ps=app.getElementsByClassName('page');
     for(var k=ps.length-1;k>=0;k--){
-      var isFocus=ps[k].getAttribute('data-v')==='focus';
-      if((vision==='normal'&&isFocus)||(vision==='focus'&&!isFocus&&k<4))
+      if(ps[k].getAttribute('data-v')==='focus')
         ps[k].parentNode.removeChild(ps[k]);
     }
   }
@@ -341,8 +378,7 @@ function showChooser(){
   d.innerHTML='<div class="label">Painel da Casa</div>'
     +'<p class="big-msg">Qual visão tu quer neste aparelho?</p>'
     +'<button data-vision="normal">Normal<small>os 6 slides de sempre</small></button>'
-    +'<button data-vision="focus">Foco<small>zoom em cada valor, pra ler de longe</small></button>'
-    +'<button data-vision="complete">Completa<small>normal + foco, tudo junto</small></button>';
+    +'<button data-vision="focus">Foco<small>página normal e zoom em cada informação, pra ler de longe</small></button>';
   document.body.appendChild(d);
   var btns=d.getElementsByTagName('button');
   for(var i=0;i<btns.length;i++){
