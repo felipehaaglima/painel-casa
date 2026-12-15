@@ -46,6 +46,17 @@
                  overflow:hidden; }
   .meta { color:#8a8a8a; font-size:3.2vmin; margin-top:.6vh; }
   .muted { color:#8a8a8a; font-size:4vmin; }
+  .toprow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .weather { text-align:right; padding-top:1vh; }
+  .weather .wlabel { color:#8a8a8a; font-size:2.6vmin; text-transform:uppercase; letter-spacing:2px; }
+  .weather .wnow { font-size:4.6vmin; font-weight:700; margin:.6vh 0; white-space:nowrap; }
+  .weather .wline { color:#c9c9c9; font-size:3.4vmin; line-height:1.5; white-space:nowrap; }
+  .midrow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .discounts { padding-top:1vh; }
+  .discounts .dline { font-size:3.6vmin; line-height:1.6; white-space:nowrap; }
+  .bottomrow { display:flex; justify-content:space-between; margin-top:3vh; }
+  .bottomrow .bcell .value { font-size:7vmin; }
+  .bottomrow .bcell.right { text-align:right; }
   .center { text-align:center; align-items:center; }
   .code { font-size:13vmin; letter-spacing:2vw; font-weight:700; margin:4vh 0; color:#2ecc71; }
   .big-msg { font-size:5.5vmin; line-height:1.4; }
@@ -77,7 +88,7 @@ if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
   localStorage.setItem('painel:deviceId',deviceId);localStorage.setItem('painel:secret',secret);}
 var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
-var state=null, news=null, approved=false, stateTimer=null;
+var state=null, news=null, weather=null, approved=false, stateTimer=null;
 var page=0, pageCount=4, rotateTimer=null;
 
 function esc(s){return String(s===null||s===undefined?'':s)
@@ -144,11 +155,23 @@ function manualNav(dir){
 }
 function render(){
   if(!approved||!state)return;
+  var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
+  var done=state.done!==undefined&&state.done!==null?Number(state.done)
+    :Number(state.balance||0)+scheduled+forecast;
   app.innerHTML=
-    '<div class="page"><div id="clock"></div><div id="date"></div>'
-    +'<div class="label">Saldo '+esc(state.monthLabel||'')+'</div>'
+    '<div class="page"><div class="toprow"><div><div id="clock"></div><div id="date"></div></div>'
+    +weatherHtml()+'</div>'
+    +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
-    +'<div class="spent">Já gasto: '+money(state.spent)+'</div></div>'
+    +'<div class="spent">Sem descontos: '+money(done)+'</div></div>'
+    +'<div class="discounts"><div class="label">Descontos</div>'
+    +'<div class="dline">Agendado: '+money(scheduled)+'</div>'
+    +'<div class="dline">Previsto: '+money(forecast)+'</div></div></div>'
+    +'<div class="bottomrow">'
+    +'<div class="bcell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
+    +'<div class="bcell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
+    +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
+    +'</div></div>'
 
     +'<div class="page"><h2>Por dia e VRs</h2><div class="grid">'
     +'<div class="cell"><div class="label">Por dia</div><div class="value green">'+money(state.perDay)+'</div></div>'
@@ -192,6 +215,24 @@ function loadNews(){
     render();
   });
 }
+function weatherHtml(){
+  if(!weather||!weather.now)return '<div class="weather"><div class="wlabel">Blumenau</div>'
+    +'<div class="wline">tempo indisponível</div></div>';
+  var h='<div class="weather"><div class="wlabel">Blumenau</div>'
+    +'<div class="wnow">Agora '+weather.now.temp+'° '+esc(weather.now.label)+'</div>';
+  if(weather.later)h+='<div class="wline">Mais tarde '+weather.later.temp+'° '+esc(weather.later.label)
+    +(weather.later.rain!==null&&weather.later.rain!==undefined?' · chuva '+weather.later.rain+'%':'')+'</div>';
+  if(weather.tomorrow)h+='<div class="wline">Amanhã '+weather.tomorrow.min+'–'+weather.tomorrow.max+'° '
+    +esc(weather.tomorrow.label)
+    +(weather.tomorrow.rain!==null&&weather.tomorrow.rain!==undefined?' · '+weather.tomorrow.rain+'%':'')+'</div>';
+  return h+'</div>';
+}
+function loadWeather(){
+  get('/api/weather',function(status,text){
+    if(status===200){try{weather=JSON.parse(text).weather;}catch(e){}}
+    render();
+  });
+}
 function loadState(){
   get('/api/state',function(status,text){
     if(status===200){
@@ -213,8 +254,8 @@ function check(){
       if(r.status==='approved'){
         if(!approved){page=0;pageCount=4;scheduleRotate(10000);}
         approved=true;
-        loadState();loadNews();
-        if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();},60000);}
+        loadState();loadNews();loadWeather();
+        if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
       }else if(r.status==='denied'){approved=false;renderDenied();setTimeout(check,30000);}
       else{approved=false;renderPending(r.code||'');setTimeout(check,10000);}
     }catch(e){setTimeout(check,10000);}
