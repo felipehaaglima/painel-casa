@@ -30,8 +30,15 @@ function parseFeed(xml, source) {
     if (items.length >= 8) break;
     const titleMatch = block.match(/<title>([\s\S]*?)<\/title>/);
     const dateMatch = block.match(/<pubDate>([\s\S]*?)<\/pubDate>/);
-    const title = titleMatch ? decodeEntities(titleMatch[1]) : '';
+    let title = titleMatch ? decodeEntities(titleMatch[1]) : '';
     if (!title) continue;
+    let itemSource = source;
+    const sourceMatch = block.match(/<source[^>]*>([\s\S]*?)<\/source>/);
+    if (sourceMatch) {
+      itemSource = decodeEntities(sourceMatch[1]) || source;
+      const suffix = ' - ' + itemSource;
+      if (title.endsWith(suffix)) title = title.slice(0, -suffix.length);
+    }
     let time = '';
     if (dateMatch) {
       const d = new Date(decodeEntities(dateMatch[1]));
@@ -43,7 +50,7 @@ function parseFeed(xml, source) {
         } catch (e) { time = ''; }
       }
     }
-    items.push({ title, source, time });
+    items.push({ title, source: itemSource, time });
   }
   return items;
 }

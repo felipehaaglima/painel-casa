@@ -57,6 +57,38 @@
   .bottomrow { display:flex; justify-content:space-between; margin-top:3vh; }
   .bottomrow .bcell .value { font-size:7vmin; }
   .bottomrow .bcell.right { text-align:right; }
+  .header { display:flex; justify-content:space-between; align-items:flex-start;
+            border-bottom:1px solid #222; padding-bottom:1.6vh; margin-bottom:2.2vh; }
+  .header #clock { font-size:9vmin; }
+  .header #date { font-size:3.4vmin; margin:.6vh 0 0; }
+  .wcols { display:flex; text-align:center; }
+  .wcol { width:17vmin; }
+  .wcol svg { width:7.5vmin; height:7.5vmin; }
+  .wcol .when { color:#8a8a8a; font-size:2.6vmin; font-weight:600; }
+  .wcol .main { font-size:3.2vmin; font-weight:700; white-space:nowrap; }
+  .wcol .sub { color:#c9c9c9; font-size:2.6vmin; white-space:nowrap; }
+  .twocol { display:flex; justify-content:space-between; }
+  .twocol .col { width:48%; }
+  .coltitle { font-size:3.2vmin; font-weight:600; letter-spacing:2px; text-transform:uppercase; }
+  .red { color:#f25959; } .green { color:#2ecc71; }
+  .prow { border-top:1px solid #222; padding:1.2vh 0; display:flex; justify-content:space-between; }
+  .prow .when { color:#8a8a8a; font-size:2.8vmin; font-weight:600; }
+  .prow .name { font-size:3.8vmin; }
+  .prow .val { font-size:3.8vmin; font-weight:700; white-space:nowrap; }
+  .catrow { display:flex; align-items:center; margin:1.55vh 0; }
+  .catrow .cname { width:24%; color:#c9c9c9; font-size:3.4vmin; }
+  .catrow .track { flex:1; height:3vmin; background:#161616; border-radius:1.5vmin; overflow:hidden; }
+  .catrow .fill { height:100%; background:#2ecc71; border-radius:1.5vmin; }
+  .catrow .fill.top { background:#f25959; }
+  .catrow .cval { width:19%; text-align:right; font-size:3.4vmin; font-weight:700; white-space:nowrap; }
+  .hist { display:flex; align-items:flex-end; height:46vh; border-bottom:1px solid #222; }
+  .hcol { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; }
+  .hcol .hval { font-size:2.4vmin; font-weight:600; margin-bottom:.6vh; }
+  .hcol .bar { width:62%; display:flex; flex-direction:column; justify-content:flex-end; }
+  .hcol .vr { background:#2ecc71; border-radius:.7vmin .7vmin 0 0; }
+  .hcol .card { background:#f2f2f2; border-radius:.7vmin .7vmin 0 0; }
+  .hdays { display:flex; } .hdays div { flex:1; text-align:center; color:#8a8a8a; font-size:2.6vmin; padding-top:.8vh; }
+  .legend { font-size:3vmin; color:#c9c9c9; } .legend b.vr { color:#2ecc71; }
   .center { text-align:center; align-items:center; }
   .code { font-size:13vmin; letter-spacing:2vw; font-weight:700; margin:4vh 0; color:#2ecc71; }
   .big-msg { font-size:5.5vmin; line-height:1.4; }
@@ -89,7 +121,7 @@ if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
 var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
 var state=null, news=null, weather=null, approved=false, stateTimer=null;
-var page=0, pageCount=4, rotateTimer=null;
+var page=0, pageCount=6, rotateTimer=null;
 
 function esc(s){return String(s===null||s===undefined?'':s)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -123,7 +155,7 @@ function remindersHtml(){
 function newsHtml(){
   if(!news)return '<p class="muted">Carregando notícias…</p>';
   if(!news.length)return '<p class="muted">Notícias indisponíveis agora.</p>';
-  var max=isLandscape()?3:5, h='';
+  var max=isLandscape()?5:6, h='';
   for(var i=0;i<news.length&&i<max;i++){
     h+='<div class="item"><div class="title">'+esc(news[i].title)+'</div>'
       +'<div class="meta">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')+'</div></div>';
@@ -153,14 +185,57 @@ function manualNav(dir){
   showPage(page+dir);
   scheduleRotate(30000); // pausa breve apos interacao, depois volta ao ritmo
 }
+function listRows(items,color){
+  var h='';
+  for(var i=0;i<items.length;i++)h+='<div class="prow"><div><div class="when">'+esc(items[i].when)
+    +'</div><div class="name">'+esc(items[i].name)+'</div></div>'
+    +'<div class="val '+color+'">'+money(items[i].value)+'</div></div>';
+  return h;
+}
+function categoriesHtml(){
+  var cats=state.categories||[];
+  if(!cats.length)return '<p class="muted">Sem dados de categorias.</p>';
+  var max=cats[0].value||1,h='';
+  for(var i=0;i<cats.length;i++){
+    var pct=Math.max(2,Math.round(cats[i].value/max*100));
+    h+='<div class="catrow"><div class="cname">'+esc(cats[i].name)+'</div>'
+      +'<div class="track"><div class="fill'+(i===0?' top':'')+'" style="width:'+pct+'%"></div></div>'
+      +'<div class="cval">'+money(cats[i].value)+'</div></div>';
+  }
+  return h;
+}
+function histogramHtml(){
+  var days=state.histogram||[];
+  if(!days.length)return '<p class="muted">Sem dados do histograma.</p>';
+  var max=1,total=0,i;
+  for(i=0;i<days.length;i++){var t=Number(days[i].vr||0)+Number(days[i].card||0);total+=t;if(t>max)max=t;}
+  var avg=days.length?Math.round(total/days.length):0;
+  var h='<div class="hist">';
+  for(i=0;i<days.length;i++){
+    var vr=Number(days[i].vr||0),card=Number(days[i].card||0),tot=vr+card;
+    h+='<div class="hcol"><div class="hval">'+(tot?Math.round(tot):'')+'</div><div class="bar" style="height:'
+      +Math.round(tot/max*82)+'%"><div class="card" style="height:'+(tot?Math.round(card/tot*100):0)
+      +'%"></div><div class="vr" style="height:'+(tot?Math.round(vr/tot*100):0)+'%"></div></div></div>';
+  }
+  h+='</div><div class="hdays">';
+  for(i=0;i<days.length;i++)h+='<div>'+days[i].day+'</div>';
+  h+='</div><p class="legend"><b class="vr">■</b> VR &nbsp; <b>■</b> Cartões &nbsp; média R$ '+avg+'/dia</p>';
+  return h;
+}
 function render(){
   if(!approved||!state)return;
   var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
   var done=state.done!==undefined&&state.done!==null?Number(state.done)
     :Number(state.balance||0)+scheduled+forecast;
+  var payments=state.payments||[], revenues=state.revenues||[];
+  var payTotal=0,revTotal=0,i;
+  for(i=0;i<payments.length;i++)payTotal+=Number(payments[i].value||0);
+  for(i=0;i<revenues.length;i++)if(!revenues[i].food)revTotal+=Number(revenues[i].value||0);
+  var catTotal=0,cats=state.categories||[];
+  for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
   app.innerHTML=
     '<div class="page"><div class="toprow"><div><div id="clock"></div><div id="date"></div></div>'
-    +weatherHtml()+'</div>'
+    +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>'
     +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
     +'<div class="spent">Sem descontos: '+money(done)+'</div></div>'
@@ -173,16 +248,24 @@ function render(){
     +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
     +'</div></div>'
 
-    +'<div class="page"><h2>Por dia e VRs</h2><div class="grid">'
-    +'<div class="cell"><div class="label">Por dia</div><div class="value green">'+money(state.perDay)+'</div></div>'
-    +'<div class="cell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
-    +'<div class="cell"><div class="label">VR Felipe</div><div class="value">'+money(state.vrFelipe)+'</div></div>'
-    +'<div class="cell"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
-    +'</div>'+(state.note?'<p class="muted">'+esc(state.note)+'</p>':'')+'</div>'
+    +'<div class="page">'+headerHtml()+'<div class="twocol">'
+    +'<div class="col"><div class="coltitle red">Próximos pagamentos</div>'+listRows(payments,'')
+    +'<div class="prow"><div class="name">Total</div><div class="val red">'+money(payTotal)+'</div></div></div>'
+    +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
+    +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
+    +'</div></div>'
 
-    +'<div class="page"><h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
+    +'<div class="page">'+headerHtml()
+    +'<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
+    +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
+    +categoriesHtml()+'</div>'
 
-    +'<div class="page"><h2>Notícias</h2><div class="news">'+newsHtml()+'</div></div>';
+    +'<div class="page">'+headerHtml()
+    +'<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml()+'</div>'
+
+    +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
+
+    +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>';
   showPage(page);
   tick();
 }
@@ -215,18 +298,37 @@ function loadNews(){
     render();
   });
 }
-function weatherHtml(){
-  if(!weather||!weather.now)return '<div class="weather"><div class="wlabel">Blumenau</div>'
-    +'<div class="wline">tempo indisponível</div></div>';
-  var h='<div class="weather"><div class="wlabel">Blumenau</div>'
-    +'<div class="wnow">Agora '+weather.now.temp+'° '+esc(weather.now.label)+'</div>';
-  if(weather.later)h+='<div class="wline">Mais tarde '+weather.later.temp+'° '+esc(weather.later.label)
-    +(weather.later.rain!==null&&weather.later.rain!==undefined?' · chuva '+weather.later.rain+'%':'')+'</div>';
-  if(weather.tomorrow)h+='<div class="wline">Amanhã '+weather.tomorrow.min+'–'+weather.tomorrow.max+'° '
-    +esc(weather.tomorrow.label)
-    +(weather.tomorrow.rain!==null&&weather.tomorrow.rain!==undefined?' · '+weather.tomorrow.rain+'%':'')+'</div>';
+function weatherIcon(label){
+  var cloud='<path d="M14 36h22a8 8 0 0 0 1-15.9A13 13 0 0 0 12.6 24 7.5 7.5 0 0 0 14 36Z" stroke="#F2F2F2" stroke-width="3" stroke-linejoin="round"/>';
+  var inner=cloud;
+  if(label==='limpo')inner='<circle cx="24" cy="24" r="9" stroke="#FFD166" stroke-width="3"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>';
+  else if(label==='trovoadas')inner=cloud+'<path d="M26 34l-6 9h5l-3 7 9-11h-5l3-5h-3Z" fill="#FFD166"/>';
+  else if(label==='chuva'||label==='garoa')inner=cloud+'<path d="M18 40l-2 5M26 40l-2 5M34 40l-2 5" stroke="#4CC9F0" stroke-width="3" stroke-linecap="round"/>';
+  else if(label==='pancadas'||label==='parcialmente nublado')
+    inner='<circle cx="17" cy="15" r="6" stroke="#FFD166" stroke-width="3"/><path d="M17 3v4M5 15h4M8.5 6.5l2.8 2.8" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>'+cloud
+      +(label==='pancadas'?'<path d="M22 40l-1.5 4M30 40l-1.5 4" stroke="#4CC9F0" stroke-width="3" stroke-linecap="round"/>':'');
+  return '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>';
+}
+function weatherCols(){
+  if(!weather||!weather.now)return '<div class="wcols"><div class="wcol"><div class="sub">tempo indisponível</div></div></div>';
+  var cols=[['Agora',weather.now.temp+'°',weather.now.label,weather.now.label]];
+  if(weather.later)cols.push(['Mais tarde',weather.later.label,
+    (weather.later.rain!==null&&weather.later.rain!==undefined?'chuva '+weather.later.rain+'%':weather.later.temp+'°'),
+    weather.later.label]);
+  if(weather.tomorrow)cols.push(['Amanhã',weather.tomorrow.min+'–'+weather.tomorrow.max+'°',
+    weather.tomorrow.label+(weather.tomorrow.rain!==null&&weather.tomorrow.rain!==undefined?' '+weather.tomorrow.rain+'%':''),
+    weather.tomorrow.label]);
+  var h='<div class="wcols">';
+  for(var i=0;i<cols.length;i++)h+='<div class="wcol">'+weatherIcon(cols[i][3])
+    +'<div class="when">'+cols[i][0]+'</div><div class="main">'+esc(cols[i][1])+'</div>'
+    +'<div class="sub">'+esc(cols[i][2])+'</div></div>';
   return h+'</div>';
 }
+function headerHtml(){
+  return '<div class="header"><div><div id="clock"></div><div id="date"></div></div>'
+    +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>';
+}
+function weatherHtml(){ return weatherCols(); }
 function loadWeather(){
   get('/api/weather',function(status,text){
     if(status===200){try{weather=JSON.parse(text).weather;}catch(e){}}
@@ -252,7 +354,7 @@ function check(){
     try{
       var r=JSON.parse(xhr.responseText);
       if(r.status==='approved'){
-        if(!approved){page=0;pageCount=4;scheduleRotate(10000);}
+        if(!approved){page=0;pageCount=6;scheduleRotate(10000);}
         approved=true;
         loadState();loadNews();loadWeather();
         if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
