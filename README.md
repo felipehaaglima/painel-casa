@@ -28,7 +28,7 @@ token/hash são em tempo constante.
 ## Notícias
 
 `GET /api/news` (só aparelho aprovado) busca manchetes de RSS público
-brasileiro (G1; fallback Agência Brasil e UOL), cache de ~30 min no KV,
+brasileiro (G1; fallback Agência Brasil e UOL), cache de ~30 min no storage,
 só título + fonte + hora. Se o feed falhar, devolve cache antigo ou lista
 vazia — o painel nunca quebra por causa de notícia.
 Variáveis opcionais: `NEWS_RSS_URL`, `NEWS_SOURCE`.
@@ -40,11 +40,12 @@ Nunca commitar valores. `.gitignore` cobre `.env*`.
 | Variável | Para quê |
 |---|---|
 | `ADMIN_TOKEN` | Token que o Muse usa na API admin. Longo e aleatório. |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Vercel KV / Upstash (injetadas pela integração Storage). Alternativa: `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`. |
+| `BLOB_STORE_ID` / `BLOB_READ_WRITE_TOKEN` | Vercel Blob privado conectado ao projeto (injetadas pela integração Storage). É o storage persistente usado em produção. |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | Alternativa: Vercel KV / Upstash. Ou `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN`. |
 | `NEWS_RSS_URL` / `NEWS_SOURCE` | Opcional: trocar o feed de notícias. |
 
-Sem KV, o armazenamento cai para memória do processo e **não persiste**
-entre chamadas serverless — aparelhos aprovados e estado se perdem.
+Sem Blob nem KV, o armazenamento cai para memória do processo e **não
+persiste** entre chamadas serverless — aparelhos aprovados e estado se perdem.
 
 ## API admin (Muse)
 

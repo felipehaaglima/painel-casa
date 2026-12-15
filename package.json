@@ -1,0 +1,10 @@
+{
+  "name": "painel-casa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel da Casa: display sempre ligado com aprovacao de dispositivos",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "@vercel/blob": "^2.6.1"
+  }
+}
