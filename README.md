@@ -4,9 +4,13 @@ Painel web leve, fundo preto, para o iPhone 7 Plus (Safari iOS 15) e qualquer
 navegador. Sem framework e sem build: HTML/CSS/JS vanilla em `index.html`,
 funções serverless da Vercel em `api/`, armazenamento em `lib/store.js`.
 
-Mostra: relógio com segundos + data (America/Sao_Paulo), saldo do mês em
-verde, já gasto, por dia, por dia não útil, VR Felipe e VR Karlinha,
-próximos lembretes e manchetes de notícias. Atualiza a cada 60s.
+Mostra, em carrossel de telas cheias sem scroll (auto-rotação ~10s, toque
+avança, swipe navega, pontinhos indicam a página): (1) relógio com segundos
++ data (America/Sao_Paulo), saldo do mês em verde e já gasto; (2) por dia,
+por dia não útil, VR Felipe e VR Karlinha; (3) próximos lembretes;
+(4) manchetes de notícias. Estado/notícias atualizam a cada 60s.
+É um PWA (`manifest.json` + metas Apple): adicionado à tela inicial, abre
+em tela cheia, sem barra de navegador.
 
 ## Acesso por aprovação de dispositivo
 
@@ -82,4 +86,11 @@ completo (incluindo lembretes atualizados).
 
 Projeto Vercel ligado a este repositório GitHub (framework: Other, sem build
 command, root na raiz). Push na `main` gera deploy de produção.
-No iPhone: abrir a URL, salvar na tela inicial, brilho baixo, Acesso Guiado.
+
+Instalar no iPhone (sem barra de navegador): abrir a URL no **Safari**,
+tocar em **Compartilhar > Adicionar à Tela de Início**, confirmar. O ícone
+abre o painel em tela cheia. Brilho baixo + Acesso Guiado para deixar fixo.
+
+A aprovação é **por navegador**: Safari/tela inicial gera um código novo
+(diferente do Chrome já aprovado). Haag pede a aprovação no chat com Muse,
+que aprova o código via API admin.

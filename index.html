@@ -2,36 +2,71 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/api/icon">
+<link rel="icon" type="image/png" href="/api/icon">
 <title>Painel da Casa</title>
 <style>
-  * { box-sizing:border-box; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
   body { font-family:-apple-system,Helvetica,Arial,sans-serif; background:#000; color:#f2f2f2;
-         margin:0; min-height:100vh; padding:24px 20px 40px; }
-  .wrap { max-width:640px; margin:0 auto; }
-  #clock { font-size:84px; font-weight:700; line-height:1; letter-spacing:1px; }
-  #date { color:#9a9a9a; font-size:20px; margin:6px 0 28px; text-transform:capitalize; }
-  .label { color:#8a8a8a; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; }
-  .balance { font-size:60px; font-weight:700; color:#2ecc71; line-height:1.1; margin:4px 0 2px; }
-  .spent { color:#c9c9c9; font-size:19px; margin-bottom:22px; }
-  .row { display:flex; margin:0 -8px 22px; }
-  .cell { flex:1; padding:0 8px; }
-  .value { font-size:27px; font-weight:600; margin-top:3px; }
-  h2 { font-size:15px; text-transform:uppercase; letter-spacing:1.5px; color:#8a8a8a;
-       margin:30px 0 10px; font-weight:600; }
-  .item { padding:10px 0; border-top:1px solid #222; font-size:18px; }
-  .item .when { color:#2ecc71; font-weight:600; margin-right:10px; white-space:nowrap; }
-  .news .item { font-size:17px; line-height:1.35; }
-  .meta { color:#8a8a8a; font-size:13px; margin-top:3px; }
-  .muted { color:#8a8a8a; font-size:15px; }
-  .code { font-size:46px; letter-spacing:8px; font-weight:700; margin:18px 0; }
-  .center { text-align:center; padding-top:12vh; }
+         margin:0; overflow:hidden; position:fixed; top:0; right:0; bottom:0; left:0;
+         -webkit-user-select:none; user-select:none; }
+  #app { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; }
+  .page { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden;
+          display:flex; flex-direction:column; justify-content:center;
+          padding:4vh 6vw 9vh 6vw;
+          padding-top:calc(4vh + env(safe-area-inset-top));
+          padding-bottom:calc(9vh + env(safe-area-inset-bottom));
+          opacity:0; visibility:hidden; transform:translateX(4vw);
+          transition:opacity .6s ease, transform .6s ease, visibility .6s; }
+  .page.active { opacity:1; visibility:visible; transform:translateX(0); }
+  .label { color:#8a8a8a; font-size:3.2vmin; text-transform:uppercase; letter-spacing:2px; }
+  #clock { font-size:19vmin; font-weight:700; line-height:1; letter-spacing:1px; white-space:nowrap; }
+  #date { color:#9a9a9a; font-size:4.6vmin; margin:1.5vh 0 5vh; text-transform:capitalize; }
+  .balance { font-size:15vmin; font-weight:700; color:#2ecc71; line-height:1.05; white-space:nowrap; }
+  .spent { color:#c9c9c9; font-size:4.8vmin; margin-top:1.5vh; }
+  .grid { display:flex; flex-wrap:wrap; }
+  .cell { width:50%; padding:3.5vh 2vw 3.5vh 0; }
+  .value { font-size:8.5vmin; font-weight:700; margin-top:.8vh; white-space:nowrap; }
+  .value.green { color:#2ecc71; }
+  h2 { font-size:4vmin; text-transform:uppercase; letter-spacing:2px; color:#8a8a8a;
+       margin:0 0 2.5vh; font-weight:600; }
+  .item { padding:2vh 0; border-top:1px solid #222; font-size:4.6vmin; line-height:1.3;
+          overflow:hidden; }
+  .item .when { color:#2ecc71; font-weight:700; margin-right:2vw; white-space:nowrap; }
+  .news .item { font-size:4.2vmin; }
+  .news .title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+                 overflow:hidden; }
+  .meta { color:#8a8a8a; font-size:3.2vmin; margin-top:.6vh; }
+  .muted { color:#8a8a8a; font-size:4vmin; }
+  .center { text-align:center; align-items:center; }
+  .code { font-size:13vmin; letter-spacing:2vw; font-weight:700; margin:4vh 0; color:#2ecc71; }
+  .big-msg { font-size:5.5vmin; line-height:1.4; }
+  #dots { position:absolute; left:0; right:0; bottom:3.5vh; text-align:center; z-index:5;
+          bottom:calc(3.5vh + env(safe-area-inset-bottom)); }
+  #dots span { display:inline-block; width:1.6vmin; height:1.6vmin; min-width:7px; min-height:7px;
+               border-radius:50%; background:#333; margin:0 1vw; }
+  #dots span.on { background:#2ecc71; }
+  @media (orientation:portrait) {
+    #clock { font-size:16.5vw; }
+    .balance { font-size:14.5vw; }
+    .cell { width:100%; padding:2.6vh 0; }
+    .value { font-size:11vw; }
+    .item { font-size:5vw; }
+    .news .item { font-size:4.6vw; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap" id="app"><p class="muted">Carregando…</p></div>
+<div id="app"><div class="page active center"><p class="muted">Carregando…</p></div></div>
+<div id="dots"></div>
 <script>
 // Vanilla JS, iOS 15 Safari friendly: no modules, no optional chaining.
 function rand(n){var s='';var c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
@@ -41,20 +76,22 @@ var secret=localStorage.getItem('painel:secret');
 if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
   localStorage.setItem('painel:deviceId',deviceId);localStorage.setItem('painel:secret',secret);}
 var app=document.getElementById('app');
+var dotsEl=document.getElementById('dots');
 var state=null, news=null, approved=false, stateTimer=null;
+var page=0, pageCount=4, rotateTimer=null;
 
 function esc(s){return String(s===null||s===undefined?'':s)
   .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function money(v){if(v===null||v===undefined)return'—';
-  var parts=Number(v).toFixed(2).split('.');
+  var neg=Number(v)<0;
+  var parts=Math.abs(Number(v)).toFixed(2).split('.');
   parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
-  return 'R$ '+parts.join(',');}
+  return (neg?'-':'')+'R$ '+parts.join(',');}
 function pad(n){return ('0'+n).slice(-2);}
 function tick(){
   var c=document.getElementById('clock'), d=document.getElementById('date');
   if(!c)return;
   var now=new Date();
-  // Device is in Blumenau; format explicitly for America/Sao_Paulo when supported.
   try{
     c.textContent=now.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
     if(d)d.textContent=now.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'});
@@ -62,11 +99,12 @@ function tick(){
     c.textContent=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
   }
 }
+function isLandscape(){return window.innerWidth>window.innerHeight;}
 function remindersHtml(){
   var r=(state&&state.reminders)||[];
   if(!r.length)return '<p class="muted">Nenhum lembrete.</p>';
-  var h='';
-  for(var i=0;i<r.length;i++){
+  var max=isLandscape()?4:6, h='';
+  for(var i=0;i<r.length&&i<max;i++){
     h+='<div class="item"><span class="when">'+esc(r[i].when)+'</span>'+esc(r[i].text)+'</div>';
   }
   return h;
@@ -74,41 +112,70 @@ function remindersHtml(){
 function newsHtml(){
   if(!news)return '<p class="muted">Carregando notícias…</p>';
   if(!news.length)return '<p class="muted">Notícias indisponíveis agora.</p>';
-  var h='';
-  for(var i=0;i<news.length;i++){
-    h+='<div class="item">'+esc(news[i].title)
+  var max=isLandscape()?3:5, h='';
+  for(var i=0;i<news.length&&i<max;i++){
+    h+='<div class="item"><div class="title">'+esc(news[i].title)+'</div>'
       +'<div class="meta">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')+'</div></div>';
   }
   return h;
 }
+function showPage(n){
+  page=((n%pageCount)+pageCount)%pageCount;
+  var pages=app.getElementsByClassName('page');
+  for(var i=0;i<pages.length;i++){
+    pages[i].className='page'+(pages[i].getAttribute('data-center')?' center':'')
+      +(i===page?' active':'');
+  }
+  var h='';
+  for(var j=0;j<pageCount;j++){h+='<span'+(j===page?' class="on"':'')+'></span>';}
+  dotsEl.innerHTML=approved?h:'';
+}
+function scheduleRotate(delay){
+  if(rotateTimer)clearTimeout(rotateTimer);
+  rotateTimer=setTimeout(function(){
+    if(approved){showPage(page+1);}
+    scheduleRotate(10000);
+  },delay);
+}
+function manualNav(dir){
+  if(!approved)return;
+  showPage(page+dir);
+  scheduleRotate(30000); // pausa breve apos interacao, depois volta ao ritmo
+}
 function render(){
   if(!approved||!state)return;
-  app.innerHTML='<div id="clock"></div><div id="date"></div>'
-    +'<div class="label">Saldo ' + esc(state.monthLabel||'') + '</div>'
+  app.innerHTML=
+    '<div class="page"><div id="clock"></div><div id="date"></div>'
+    +'<div class="label">Saldo '+esc(state.monthLabel||'')+'</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
-    +'<div class="spent">Já gasto: '+money(state.spent)+'</div>'
-    +'<div class="row">'
-    +'<div class="cell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
+    +'<div class="spent">Já gasto: '+money(state.spent)+'</div></div>'
+
+    +'<div class="page"><h2>Por dia e VRs</h2><div class="grid">'
+    +'<div class="cell"><div class="label">Por dia</div><div class="value green">'+money(state.perDay)+'</div></div>'
     +'<div class="cell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
-    +'</div>'
-    +'<div class="row">'
     +'<div class="cell"><div class="label">VR Felipe</div><div class="value">'+money(state.vrFelipe)+'</div></div>'
     +'<div class="cell"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
-    +'</div>'
-    +(state.note?'<p class="muted">'+esc(state.note)+'</p>':'')
-    +'<h2>Próximos lembretes</h2>'+remindersHtml()
-    +'<h2>Notícias</h2><div class="news">'+newsHtml()+'</div>';
+    +'</div>'+(state.note?'<p class="muted">'+esc(state.note)+'</p>':'')+'</div>'
+
+    +'<div class="page"><h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
+
+    +'<div class="page"><h2>Notícias</h2><div class="news">'+newsHtml()+'</div></div>';
+  showPage(page);
   tick();
 }
 function renderPending(code){
-  app.innerHTML='<div class="center"><div class="label">Painel da Casa</div>'
-    +'<p>Este aparelho está aguardando aprovação.</p>'
+  pageCount=1;
+  app.innerHTML='<div class="page center active" data-center="1"><div class="label">Painel da Casa</div>'
+    +'<p class="big-msg">Este aparelho está aguardando aprovação.</p>'
     +'<div class="code">'+esc(code)+'</div>'
     +'<p class="muted">Peça para o Haag aprovar este código no Muse.<br>Esta tela atualiza sozinha.</p></div>';
+  dotsEl.innerHTML='';
 }
 function renderDenied(){
-  app.innerHTML='<div class="center"><div class="label">Painel da Casa</div>'
-    +'<p>Acesso não aprovado para este aparelho.</p></div>';
+  pageCount=1;
+  app.innerHTML='<div class="page center active" data-center="1"><div class="label">Painel da Casa</div>'
+    +'<p class="big-msg">Acesso não aprovado para este aparelho.</p></div>';
+  dotsEl.innerHTML='';
 }
 function get(path,cb){
   var xhr=new XMLHttpRequest();xhr.open('GET',path,true);
@@ -144,16 +211,38 @@ function check(){
     try{
       var r=JSON.parse(xhr.responseText);
       if(r.status==='approved'){
+        if(!approved){page=0;pageCount=4;scheduleRotate(10000);}
         approved=true;
         loadState();loadNews();
         if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();},60000);}
-      }else if(r.status==='denied'){renderDenied();setTimeout(check,30000);}
-      else{renderPending(r.code||'');setTimeout(check,10000);}
+      }else if(r.status==='denied'){approved=false;renderDenied();setTimeout(check,30000);}
+      else{approved=false;renderPending(r.code||'');setTimeout(check,10000);}
     }catch(e){setTimeout(check,10000);}
   };
   xhr.onerror=function(){setTimeout(check,10000);};
   xhr.send(JSON.stringify({deviceId:deviceId,secret:secret,name:navigator.platform||'Aparelho'}));
 }
+// Toque avanca; swipe navega. Sem scroll: a pagina e fixa.
+var touchX=null, touchY=null, swiped=false;
+document.addEventListener('touchstart',function(e){
+  if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;swiped=false;}
+},false);
+document.addEventListener('touchend',function(e){
+  if(touchX===null||e.changedTouches.length!==1)return;
+  var dx=e.changedTouches[0].clientX-touchX;
+  var dy=e.changedTouches[0].clientY-touchY;
+  touchX=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){
+    swiped=true;
+    manualNav(dx<0?1:-1);
+  }
+},false);
+document.addEventListener('click',function(){
+  if(swiped){swiped=false;return;}
+  manualNav(1);
+},false);
+document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+window.addEventListener('orientationchange',function(){setTimeout(render,300);},false);
 setInterval(tick,1000);
 check();
 </script>
