@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Painel">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/api/icon">
+<link rel="icon" type="image/png" href="/api/icon">
+<title>Painel da Casa</title>
+<style>
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; }
+  body { font-family:-apple-system,Helvetica,Arial,sans-serif; background:#000; color:#f2f2f2;
+         margin:0; overflow:hidden; position:fixed; top:0; right:0; bottom:0; left:0;
+         -webkit-user-select:none; user-select:none; }
+  #app { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden; }
+  .page { position:absolute; top:0; right:0; bottom:0; left:0; overflow:hidden;
+          display:flex; flex-direction:column; justify-content:center;
+          padding:4vh 6vw 9vh 6vw;
+          padding-top:calc(4vh + env(safe-area-inset-top));
+          padding-bottom:calc(9vh + env(safe-area-inset-bottom));
+          opacity:0; visibility:hidden; transform:translateX(4vw);
+          transition:opacity .6s ease, transform .6s ease, visibility .6s; }
+  .page.active { opacity:1; visibility:visible; transform:translateX(0); }
+  .label { color:#8a8a8a; font-size:3.2vmin; text-transform:uppercase; letter-spacing:2px; }
+  .clock { font-size:19vmin; font-weight:700; line-height:1; letter-spacing:1px; white-space:nowrap; }
+  .date { color:#9a9a9a; font-size:4.6vmin; margin:1.5vh 0 5vh; text-transform:capitalize; }
+  .balance { font-size:15vmin; font-weight:700; color:#2ecc71; line-height:1.05; white-space:nowrap; }
+  .spent { color:#c9c9c9; font-size:4.8vmin; margin-top:1.5vh; }
+  .grid { display:flex; flex-wrap:wrap; }
+  .cell { width:50%; padding:3.5vh 2vw 3.5vh 0; }
+  .value { font-size:8.5vmin; font-weight:700; margin-top:.8vh; white-space:nowrap; }
+  .value.green { color:#2ecc71; }
+  h2 { font-size:4vmin; text-transform:uppercase; letter-spacing:2px; color:#8a8a8a;
+       margin:0 0 2.5vh; font-weight:600; }
+  .item { padding:2vh 0; border-top:1px solid #222; font-size:4.6vmin; line-height:1.3;
+          overflow:hidden; }
+  .item .when { color:#2ecc71; font-weight:700; margin-right:2vw; white-space:nowrap; }
+  .news .item { font-size:3.5vmin; line-height:1.18; padding:1.1vh 0; }
+  .news .title { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;
+                 overflow:hidden; }
+  .meta { color:#8a8a8a; font-size:2.7vmin; margin-top:.3vh; }
+  .muted { color:#8a8a8a; font-size:4vmin; }
+  .toprow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .weather { text-align:right; padding-top:1vh; }
+  .weather .wlabel { color:#8a8a8a; font-size:2.6vmin; text-transform:uppercase; letter-spacing:2px; }
+  .weather .wnow { font-size:4.6vmin; font-weight:700; margin:.6vh 0; white-space:nowrap; }
+  .weather .wline { color:#c9c9c9; font-size:3.4vmin; line-height:1.5; white-space:nowrap; }
+  .midrow { display:flex; justify-content:space-between; align-items:flex-start; }
+  .discounts { padding-top:1vh; }
+  .discounts .dline { font-size:3.6vmin; line-height:1.6; white-space:nowrap; }
+  .bottomrow { display:flex; justify-content:space-between; margin-top:3vh; }
+  .bottomrow .bcell .value { font-size:7vmin; }
+  .bottomrow .bcell.right { text-align:right; }
+  .header { display:flex; justify-content:space-between; align-items:flex-start;
+            border-bottom:1px solid #222; padding-bottom:1.6vh; margin-bottom:2.2vh; }
+  .header .clock { font-size:9vmin; }
+  .header .date { font-size:3.4vmin; margin:.6vh 0 0; }
+  .wcols { display:flex; text-align:center; }
+  .wcol { width:17vmin; }
+  .wcol svg { width:7.5vmin; height:7.5vmin; }
+  .wcol .when { color:#8a8a8a; font-size:2.6vmin; font-weight:600; }
+  .wcol .main { font-size:3.2vmin; font-weight:700; white-space:nowrap; }
+  .wcol .sub { color:#c9c9c9; font-size:2.6vmin; white-space:nowrap; }
+  .twocol { display:flex; justify-content:space-between; }
+  .twocol .col { width:48%; }
+  .coltitle { font-size:3.2vmin; font-weight:600; letter-spacing:2px; text-transform:uppercase; }
+  .red { color:#f25959; } .green { color:#2ecc71; }
+  .prow { border-top:1px solid #222; padding:1.2vh 0; display:flex; justify-content:space-between; }
+  .prow .when { color:#8a8a8a; font-size:2.8vmin; font-weight:600; }
+  .prow .name { font-size:3.8vmin; }
+  .prow .val { font-size:3.8vmin; font-weight:700; white-space:nowrap; }
+  .catrow { display:flex; align-items:center; margin:1.55vh 0; }
+  .catrow .cname { width:24%; color:#c9c9c9; font-size:3.4vmin; }
+  .catrow .track { flex:1; height:3vmin; background:#161616; border-radius:1.5vmin; overflow:hidden; }
+  .catrow .fill { height:100%; background:#2ecc71; border-radius:1.5vmin; }
+  .catrow .fill.top { background:#f25959; }
+  .catrow .cval { width:19%; text-align:right; font-size:3.4vmin; font-weight:700; white-space:nowrap; }
+  .hist { display:flex; align-items:flex-end; height:46vh; border-bottom:1px solid #222; }
+  .hcol { flex:1; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; height:100%; }
+  .hcol .hval { font-size:2.4vmin; font-weight:600; margin-bottom:.6vh; }
+  .hcol .bar { width:62%; display:flex; flex-direction:column; justify-content:flex-end; }
+  .hcol .vr { background:#2ecc71; border-radius:.7vmin .7vmin 0 0; }
+  .hcol .card { background:#f2f2f2; border-radius:.7vmin .7vmin 0 0; }
+  .hdays { display:flex; } .hdays div { flex:1; text-align:center; color:#8a8a8a; font-size:2.6vmin; padding-top:.8vh; }
+  .legend { font-size:3vmin; color:#c9c9c9; } .legend b.vr { color:#2ecc71; }
+  .page.photo { padding:0; }
+  .page.photo img { width:100%; height:100%; object-fit:cover; display:block; }
+  .center { text-align:center; align-items:center; }
+  .code { font-size:13vmin; letter-spacing:2vw; font-weight:700; margin:4vh 0; color:#2ecc71; }
+  .big-msg { font-size:5.5vmin; line-height:1.4; }
+  #dots { position:absolute; left:0; right:0; bottom:3.5vh; text-align:center; z-index:5;
+          bottom:calc(3.5vh + env(safe-area-inset-bottom)); }
+  #dots span { display:inline-block; width:1.6vmin; height:1.6vmin; min-width:7px; min-height:7px;
+               border-radius:50%; background:#333; margin:0 1vw; }
+  #dots span.on { background:#2ecc71; }
+  @media (orientation:portrait) {
+    .clock { font-size:16.5vw; }
+    .balance { font-size:14.5vw; }
+    .cell { width:100%; padding:2.6vh 0; }
+    .value { font-size:11vw; }
+    .item { font-size:5vw; }
+    .news .item { font-size:4.6vw; }
+  }
+</style>
+</head>
+<body>
+<div id="app"><div class="page active center"><p class="muted">Carregando…</p></div></div>
+<div id="dots"></div>
+<script>
+// Vanilla JS, iOS 15 Safari friendly: no modules, no optional chaining.
+function rand(n){var s='';var c='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+  for(var i=0;i<n;i++){s+=c.charAt(Math.floor(Math.random()*c.length));}return s;}
+var deviceId=localStorage.getItem('painel:deviceId');
+var secret=localStorage.getItem('painel:secret');
+if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
+  localStorage.setItem('painel:deviceId',deviceId);localStorage.setItem('painel:secret',secret);}
+var app=document.getElementById('app');
+var dotsEl=document.getElementById('dots');
+var state=null, news=null, weather=null, approved=false, stateTimer=null;
+var page=0, pageCount=6, rotateTimer=null;
+
+function esc(s){return String(s===null||s===undefined?'':s)
+  .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function money(v){if(v===null||v===undefined)return'—';
+  var neg=Number(v)<0;
+  var parts=Math.abs(Number(v)).toFixed(2).split('.');
+  parts[0]=parts[0].replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+  return (neg?'-':'')+'R$ '+parts.join(',');}
+function pad(n){return ('0'+n).slice(-2);}
+function tick(){
+  var clocks=document.getElementsByClassName('clock');
+  var dates=document.getElementsByClassName('date');
+  var now=new Date(), timeText, dateText='';
+  try{
+    timeText=now.toLocaleTimeString('pt-BR',{timeZone:'America/Sao_Paulo',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false});
+    dateText=now.toLocaleDateString('pt-BR',{timeZone:'America/Sao_Paulo',weekday:'long',day:'numeric',month:'long'});
+  }catch(e){
+    timeText=pad(now.getHours())+':'+pad(now.getMinutes())+':'+pad(now.getSeconds());
+  }
+  for(var i=0;i<clocks.length;i++)clocks[i].textContent=timeText;
+  for(var j=0;j<dates.length;j++)dates[j].textContent=dateText;
+}
+function isLandscape(){return window.innerWidth>window.innerHeight;}
+function remindersHtml(){
+  var r=(state&&state.reminders)||[];
+  if(!r.length)return '<p class="muted">Nenhum lembrete.</p>';
+  var max=isLandscape()?4:6, h='';
+  for(var i=0;i<r.length&&i<max;i++){
+    h+='<div class="item"><span class="when">'+esc(r[i].when)+'</span>'+esc(r[i].text)+'</div>';
+  }
+  return h;
+}
+function newsHtml(){
+  if(!news)return '<p class="muted">Carregando notícias…</p>';
+  if(!news.length)return '<p class="muted">Notícias indisponíveis agora.</p>';
+  var max=isLandscape()?5:6, h='';
+  for(var i=0;i<news.length&&i<max;i++){
+    h+='<div class="item"><div class="title">'+esc(news[i].title)+'</div>'
+      +'<div class="meta">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')+'</div></div>';
+  }
+  return h;
+}
+function showPage(n){
+  page=((n%pageCount)+pageCount)%pageCount;
+  var pages=app.getElementsByClassName('page');
+  for(var i=0;i<pages.length;i++){
+    pages[i].className='page'+(pages[i].getAttribute('data-center')?' center':'')
+      +(i===page?' active':'');
+  }
+  var h='';
+  for(var j=0;j<pageCount;j++){h+='<span'+(j===page?' class="on"':'')+'></span>';}
+  dotsEl.innerHTML=approved?h:'';
+}
+function scheduleRotate(delay){
+  if(rotateTimer)clearTimeout(rotateTimer);
+  rotateTimer=setTimeout(function(){
+    if(approved){showPage(page+1);}
+    scheduleRotate(10000);
+  },delay);
+}
+function manualNav(dir){
+  if(!approved)return;
+  showPage(page+dir);
+  scheduleRotate(30000); // pausa breve apos interacao, depois volta ao ritmo
+}
+function listRows(items,color){
+  var h='';
+  for(var i=0;i<items.length;i++)h+='<div class="prow"><div><div class="when">'+esc(items[i].when)
+    +'</div><div class="name">'+esc(items[i].name)+'</div></div>'
+    +'<div class="val '+color+'">'+money(items[i].value)+'</div></div>';
+  return h;
+}
+function categoriesHtml(){
+  var cats=state.categories||[];
+  if(!cats.length)return '<p class="muted">Sem dados de categorias.</p>';
+  var max=cats[0].value||1,h='';
+  for(var i=0;i<cats.length;i++){
+    var pct=Math.max(2,Math.round(cats[i].value/max*100));
+    h+='<div class="catrow"><div class="cname">'+esc(cats[i].name)+'</div>'
+      +'<div class="track"><div class="fill'+(i===0?' top':'')+'" style="width:'+pct+'%"></div></div>'
+      +'<div class="cval">'+money(cats[i].value)+'</div></div>';
+  }
+  return h;
+}
+function histogramHtml(){
+  var days=state.histogram||[];
+  if(!days.length)return '<p class="muted">Sem dados do histograma.</p>';
+  var max=1,total=0,i;
+  for(i=0;i<days.length;i++){var t=Number(days[i].vr||0)+Number(days[i].card||0);total+=t;if(t>max)max=t;}
+  var avg=days.length?Math.round(total/days.length):0;
+  var h='<div class="hist">';
+  for(i=0;i<days.length;i++){
+    var vr=Number(days[i].vr||0),card=Number(days[i].card||0),tot=vr+card;
+    h+='<div class="hcol"><div class="hval">'+(tot?Math.round(tot):'')+'</div><div class="bar" style="height:'
+      +Math.round(tot/max*82)+'%"><div class="card" style="height:'+(tot?Math.round(card/tot*100):0)
+      +'%"></div><div class="vr" style="height:'+(tot?Math.round(vr/tot*100):0)+'%"></div></div></div>';
+  }
+  h+='</div><div class="hdays">';
+  for(i=0;i<days.length;i++)h+='<div>'+days[i].day+'</div>';
+  h+='</div><p class="legend"><b class="vr">■</b> VR &nbsp; <b>■</b> Cartões &nbsp; média R$ '+avg+'/dia</p>';
+  return h;
+}
+function render(){
+  if(!approved||!state)return;
+  var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
+  var done=state.done!==undefined&&state.done!==null?Number(state.done)
+    :Number(state.balance||0)+scheduled+forecast;
+  var payments=state.payments||[], revenues=state.revenues||[];
+  var payTotal=0,revTotal=0,i;
+  for(i=0;i<payments.length;i++)payTotal+=Number(payments[i].value||0);
+  for(i=0;i<revenues.length;i++)if(!revenues[i].food)revTotal+=Number(revenues[i].value||0);
+  var catTotal=0,cats=state.categories||[];
+  for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
+  app.innerHTML=
+    '<div class="page">'+headerHtml()
+    +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
+    +'<div class="balance">'+money(state.balance)+'</div>'
+    +'<div class="spent">Sem descontos: '+money(done)+'</div></div>'
+    +'<div class="discounts"><div class="label">Descontos</div>'
+    +'<div class="dline">Agendado: '+money(scheduled)+'</div>'
+    +'<div class="dline">Previsto: '+money(forecast)+'</div></div></div>'
+    +'<div class="bottomrow">'
+    +'<div class="bcell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
+    +'<div class="bcell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
+    +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
+    +'</div></div>'
+
+    +'<div class="page">'+headerHtml()+'<div class="twocol">'
+    +'<div class="col"><div class="coltitle red">Próximos pagamentos</div>'+listRows(payments,'')
+    +'<div class="prow"><div class="name">Total</div><div class="val red">'+money(payTotal)+'</div></div></div>'
+    +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
+    +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
+    +'</div></div>'
+
+    +'<div class="page">'+headerHtml()
+    +'<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
+    +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
+    +categoriesHtml()+'</div>'
+
+    +'<div class="page">'+headerHtml()
+    +'<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml()+'</div>'
+
+    +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
+
+    +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
+;
+  showPage(page);
+  tick();
+}
+function renderPending(code){
+  pageCount=1;
+  app.innerHTML='<div class="page center active" data-center="1"><div class="label">Painel da Casa</div>'
+    +'<p class="big-msg">Este aparelho está aguardando aprovação.</p>'
+    +'<div class="code">'+esc(code)+'</div>'
+    +'<p class="muted">Peça para o Haag aprovar este código no Muse.<br>Esta tela atualiza sozinha.</p></div>';
+  dotsEl.innerHTML='';
+}
+function renderDenied(){
+  pageCount=1;
+  app.innerHTML='<div class="page center active" data-center="1"><div class="label">Painel da Casa</div>'
+    +'<p class="big-msg">Acesso não aprovado para este aparelho.</p></div>';
+  dotsEl.innerHTML='';
+}
+function get(path,cb){
+  var xhr=new XMLHttpRequest();xhr.open('GET',path,true);
+  xhr.setRequestHeader('x-device-id',deviceId);
+  xhr.setRequestHeader('x-device-secret',secret);
+  xhr.onload=function(){cb(xhr.status,xhr.responseText);};
+  xhr.onerror=function(){cb(0,'');};
+  xhr.send();
+}
+function loadNews(){
+  get('/api/news',function(status,text){
+    if(status===200){try{news=JSON.parse(text).items||[];}catch(e){news=[];}}
+    else if(!news){news=[];}
+    render();
+  });
+}
+function weatherIcon(label){
+  var cloud='<path d="M14 36h22a8 8 0 0 0 1-15.9A13 13 0 0 0 12.6 24 7.5 7.5 0 0 0 14 36Z" stroke="#F2F2F2" stroke-width="3" stroke-linejoin="round"/>';
+  var inner=cloud;
+  if(label==='limpo')inner='<circle cx="24" cy="24" r="9" stroke="#FFD166" stroke-width="3"/><path d="M24 4v6M24 38v6M4 24h6M38 24h6M10 10l4 4M34 34l4 4M38 10l-4 4M14 34l-4 4" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>';
+  else if(label==='trovoadas')inner=cloud+'<path d="M26 34l-6 9h5l-3 7 9-11h-5l3-5h-3Z" fill="#FFD166"/>';
+  else if(label==='chuva'||label==='garoa')inner=cloud+'<path d="M18 40l-2 5M26 40l-2 5M34 40l-2 5" stroke="#4CC9F0" stroke-width="3" stroke-linecap="round"/>';
+  else if(label==='pancadas'||label==='parcialmente nublado')
+    inner='<circle cx="17" cy="15" r="6" stroke="#FFD166" stroke-width="3"/><path d="M17 3v4M5 15h4M8.5 6.5l2.8 2.8" stroke="#FFD166" stroke-width="3" stroke-linecap="round"/>'+cloud
+      +(label==='pancadas'?'<path d="M22 40l-1.5 4M30 40l-1.5 4" stroke="#4CC9F0" stroke-width="3" stroke-linecap="round"/>':'');
+  return '<svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">'+inner+'</svg>';
+}
+function weatherCols(){
+  if(!weather||!weather.now)return '<div class="wcols"><div class="wcol"><div class="sub">tempo indisponível</div></div></div>';
+  var cols=[['Agora',weather.now.temp+'°',weather.now.label,weather.now.label]];
+  if(weather.later)cols.push(['Mais tarde',weather.later.label,
+    (weather.later.rain!==null&&weather.later.rain!==undefined?'chuva '+weather.later.rain+'%':weather.later.temp+'°'),
+    weather.later.label]);
+  if(weather.tomorrow)cols.push(['Amanhã',weather.tomorrow.min+'–'+weather.tomorrow.max+'°',
+    weather.tomorrow.label+(weather.tomorrow.rain!==null&&weather.tomorrow.rain!==undefined?' '+weather.tomorrow.rain+'%':''),
+    weather.tomorrow.label]);
+  var h='<div class="wcols">';
+  for(var i=0;i<cols.length;i++)h+='<div class="wcol">'+weatherIcon(cols[i][3])
+    +'<div class="when">'+cols[i][0]+'</div><div class="main">'+esc(cols[i][1])+'</div>'
+    +'<div class="sub">'+esc(cols[i][2])+'</div></div>';
+  return h+'</div>';
+}
+function headerHtml(){
+  return '<div class="header"><div><div class="clock"></div><div class="date"></div></div>'
+    +'<div><div class="label" style="text-align:center">Blumenau</div>'+weatherCols()+'</div></div>';
+}
+function weatherHtml(){ return weatherCols(); }
+function loadPhoto(){
+  if(!approved)return;
+  fetch('/api/photo',{headers:deviceHeaders()}).then(function(r){
+    if(!r.ok)throw new Error('photo');
+    return r.blob();
+  }).then(function(b){
+    if(photoUrl)URL.revokeObjectURL(photoUrl);
+    photoUrl=URL.createObjectURL(b);
+    render();
+  }).catch(function(){});
+}
+function loadWeather(){
+  get('/api/weather',function(status,text){
+    if(status===200){try{weather=JSON.parse(text).weather;}catch(e){}}
+    render();
+  });
+}
+function loadState(){
+  get('/api/state',function(status,text){
+    if(status===200){
+      try{state=JSON.parse(text);}catch(e){}
+      render();
+    }else if(status===403){
+      approved=false;
+      if(stateTimer){clearInterval(stateTimer);stateTimer=null;}
+      check();
+    }
+  });
+}
+function check(){
+  var xhr=new XMLHttpRequest();xhr.open('POST','/api/device',true);
+  xhr.setRequestHeader('Content-Type','application/json');
+  xhr.onload=function(){
+    try{
+      var r=JSON.parse(xhr.responseText);
+      if(r.status==='approved'){
+        if(!approved){page=0;pageCount=6;scheduleRotate(10000);}
+        approved=true;
+        loadState();loadNews();loadWeather();loadPhoto();
+        if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
+      }else if(r.status==='denied'){approved=false;renderDenied();setTimeout(check,30000);}
+      else{approved=false;renderPending(r.code||'');setTimeout(check,10000);}
+    }catch(e){setTimeout(check,10000);}
+  };
+  xhr.onerror=function(){setTimeout(check,10000);};
+  xhr.send(JSON.stringify({deviceId:deviceId,secret:secret,name:navigator.platform||'Aparelho'}));
+}
+// Toque avanca; swipe navega. Sem scroll: a pagina e fixa.
+var touchX=null, touchY=null, swiped=false;
+document.addEventListener('touchstart',function(e){
+  if(e.touches.length===1){touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;swiped=false;}
+},false);
+document.addEventListener('touchend',function(e){
+  if(touchX===null||e.changedTouches.length!==1)return;
+  var dx=e.changedTouches[0].clientX-touchX;
+  var dy=e.changedTouches[0].clientY-touchY;
+  touchX=null;
+  if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy)){
+    swiped=true;
+    manualNav(dx<0?1:-1);
+  }
+},false);
+document.addEventListener('click',function(){
+  if(swiped){swiped=false;return;}
+  manualNav(1);
+},false);
+document.addEventListener('touchmove',function(e){e.preventDefault();},{passive:false});
+window.addEventListener('orientationchange',function(){setTimeout(render,300);},false);
+setInterval(tick,1000);
+check();
+</script>
+</body>
+</html>
