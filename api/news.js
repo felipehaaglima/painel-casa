@@ -6,11 +6,11 @@ const { approvedDevice } = require('../lib/auth');
 const FEEDS = process.env.NEWS_RSS_URL
   ? [{ url: process.env.NEWS_RSS_URL, source: process.env.NEWS_SOURCE || 'Notícias' }]
   : [
-      { url: 'https://g1.globo.com/rss/g1/', source: 'G1' },
-      { url: 'https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml', source: 'Agência Brasil' },
-      { url: 'https://rss.uol.com.br/feed/noticias.xml', source: 'UOL' },
+      { url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Blumenau when:2d'), source: 'Google Notícias' },
+      { url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('site:ajnoticias.com.br when:3d'), source: 'AJ Notícias' },
+      { url: 'https://g1.globo.com/rss/g1/sc/santa-catarina/', source: 'G1 SC' },
     ];
-const CACHE_KEY = 'painel:news:blumenau2';
+const CACHE_KEY = 'painel:news:blumenau3';
 const CACHE_MS = 30 * 60 * 1000;
 
 function decodeEntities(s) {
@@ -85,8 +85,7 @@ module.exports = async (req, res) => {
           signal: controller.signal,
         });
         if (!feedRes.ok) throw new Error('feed ' + feedRes.status);
-        items = parseFeed(await feedRes.text(), feed.source);
-        if (items.length) break;
+        items = items.concat(parseFeed(await feedRes.text(), feed.source));
       } catch (e) { lastError = e; }
     }
     clearTimeout(timer);
