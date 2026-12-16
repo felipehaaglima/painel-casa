@@ -336,7 +336,7 @@ function render(force){
     +'<div class="bottomrow">'
     +'<div class="bcell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
     +'<div class="bcell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
-    +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
+    +'<div class="bcell right"><div class="label">VRs total</div><div class="value">'+money(Number(state.vrFelipe||0)+Number(state.vrKarla||0))+'</div></div>'
     +'</div>';
   var c2='<div class="twocol">'
     +'<div class="col"><div class="coltitle red">Próximos pagamentos</div>'+listRows(payments,'')
@@ -356,7 +356,9 @@ function render(force){
     +normalPage(c1)
     +zoomPage('Descontos',money(scheduled+forecast),'Agendado: '+money(scheduled)+'<br>Previsto: '+money(forecast))
     +normalPage(c1)
-    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay)+'<br>VR Karlinha: '+money(state.vrKarla),'green')
+    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay)+'<br>VRs total: '+money(Number(state.vrFelipe||0)+Number(state.vrKarla||0)),'green')
+    +normalPage(c1)
+    +zoomPage('VRs total',money(Number(state.vrFelipe||0)+Number(state.vrKarla||0)),'Felipe: '+money(state.vrFelipe)+'<br>Karlinha: '+money(state.vrKarla),'green')
     +normalPage(c2)
     +zoomPage('Próximos pagamentos',money(payTotal),payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
     +normalPage(c2)
@@ -374,7 +376,7 @@ function render(force){
 ;
   app.innerHTML=allPages;
   if(vision==='normal'){
-    var keep=[0,6,10,12,14,16];
+    var keep=[0,8,12,14,16,18];
     var ps=app.getElementsByClassName('page');
     for(var k=ps.length-1;k>=0;k--){
       if(keep.indexOf(k)<0)ps[k].parentNode.removeChild(ps[k]);
