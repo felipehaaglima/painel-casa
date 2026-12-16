@@ -207,6 +207,7 @@ function remindersHtml(){
   return h;
 }
 function newsHtml(){
+  if(state&&state.newsItems&&state.newsItems.length)news=state.newsItems;
   if(!news)return '<p class="muted">Carregando notícias…</p>';
   if(!news.length)return '<p class="muted">Notícias indisponíveis agora.</p>';
   var max=isLandscape()?5:6, h='';
