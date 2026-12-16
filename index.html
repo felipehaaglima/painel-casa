@@ -344,7 +344,7 @@ function render(force){
     +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
     +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
     +'</div>';
-  var c3='<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
+  var c3='<div class="midrow"><div class="coltitle">Compras do mês por categoria</div>'
     +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
     +categoriesHtml();
   var c4='<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml();
@@ -364,7 +364,7 @@ function render(force){
     +normalPage(c2)
     +zoomPage('Próximas receitas',money(revTotal),revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'','green')
     +normalPage(c3)
-    +zoomPage('Gastos nos cartões',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
+    +zoomPage('Compras do mês',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
     +normalPage(c4)
     +zoomPage('Gasto de hoje',money(todaySpend(state)),'VR + cartões')
     +normalPage(c5)
