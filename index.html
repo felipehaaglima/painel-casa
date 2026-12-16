@@ -90,9 +90,19 @@
   .hdays { display:flex; } .hdays div { flex:1; text-align:center; color:#8a8a8a; font-size:2.6vmin; padding-top:.8vh; }
   .legend { font-size:3vmin; color:#c9c9c9; } .legend b.vr { color:#2ecc71; }
   .focus { display:flex; flex-direction:column; justify-content:center; height:100%; }
-  .focus .flabel { color:#8a8a8a; font-size:4.5vmin; text-transform:uppercase; letter-spacing:3px; }
-  .focus .fvalue { font-size:24vmin; font-weight:700; line-height:1.05; white-space:nowrap; }
-  .focus .fsub { color:#c9c9c9; font-size:5.5vmin; margin-top:2vh; line-height:1.5; }
+  .focus .flabel { color:#e8e8e8; font-size:5.5vmin; font-weight:600; text-transform:uppercase; letter-spacing:3px; }
+  .focus .fvalue { color:#fff; font-size:24vmin; font-weight:700; line-height:1.05; white-space:nowrap; }
+  .focus .fsub { color:#fff; font-size:6.5vmin; margin-top:2vh; line-height:1.5; }
+  @keyframes zoomIn {
+    from { transform:scale(.45); opacity:.25; }
+    to { transform:scale(1); opacity:1; }
+  }
+  .page.active .focus { animation:zoomIn .9s cubic-bezier(.22,.9,.3,1) both; transform-origin:center center; }
+  @keyframes settleIn {
+    from { transform:scale(1.12); opacity:.6; }
+    to { transform:scale(1); opacity:1; }
+  }
+  .page.active > *:not(.focus):not(header) { animation:settleIn .7s ease-out both; }
   #chooser { position:fixed; top:0; left:0; right:0; bottom:0; background:#000; z-index:20;
              display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
   #chooser button { background:#141414; color:#f2f2f2; border:1px solid #333; border-radius:2vmin;
