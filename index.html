@@ -101,6 +101,11 @@
     to { transform:scale(1); opacity:1; }
   }
   .page.active .focus { animation:zoomIn .9s cubic-bezier(.22,.9,.3,1) both; transform-origin:center center; }
+  .zoomwrap { flex:1; display:flex; flex-direction:column; justify-content:center; will-change:transform; }
+  @keyframes pinchZoom { from { transform:scale(1); } to { transform:scale(var(--zs,2.3)); } }
+  .page.active .zoomwrap { animation:pinchZoom 1.4s cubic-bezier(.25,.8,.3,1) both; }
+  @keyframes pinchOut { from { transform:scale(var(--zs,2.3)); } to { transform:scale(1); } }
+  .page.active .zoomout { animation:pinchOut 1s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes settleIn {
     from { transform:scale(1.12); opacity:.6; }
     to { transform:scale(1); opacity:1; }
@@ -296,6 +301,16 @@ function zoomPage(label,value,sub,color){
     +'<div class="fvalue '+(color||'')+'">'+value+'</div>'
     +(sub?'<div class="fsub">'+sub+'</div>':'')+'</div></div>';
 }
+function normalPage(content,origin,scale){
+  var st=origin?' style="transform-origin:'+origin+';--zs:'+(scale||2.3)+'"':'';
+  var cls=origin?'zoomwrap zoomout':'zoomwrap';
+  return '<div class="page">'+headerHtml()+'<div class="'+cls+'"'+st+'>'+content+'</div></div>';
+}
+function pinchPage(content,origin,scale){
+  return '<div class="page" data-v="focus">'+headerHtml()
+    +'<div class="zoomwrap" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+'">'
+    +content+'</div></div>';
+}
 function render(){
   if(!approved||!state)return;
   var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
@@ -307,9 +322,7 @@ function render(){
   for(i=0;i<revenues.length;i++)if(!revenues[i].food)revTotal+=Number(revenues[i].value||0);
   var catTotal=0,cats=state.categories||[];
   for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
-  var allPages=
-    '<div class="page">'+headerHtml()
-    +'<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
+  var c1='<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
     +'<div class="balance">'+money(state.balance)+'</div>'
     +'<div class="spent">Sem descontos: '+money(done)+'</div></div>'
     +'<div class="discounts"><div class="label">Descontos</div>'
@@ -319,61 +332,47 @@ function render(){
     +'<div class="bcell"><div class="label">Por dia</div><div class="value">'+money(state.perDay)+'</div></div>'
     +'<div class="bcell"><div class="label">Por dia não útil</div><div class="value">'+money(state.perNonWorkingDay)+'</div></div>'
     +'<div class="bcell right"><div class="label">VR Karlinha</div><div class="value">'+money(state.vrKarla)+'</div></div>'
-    +'</div></div>'
-
-    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
-    +'<div class="flabel">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
-    +'<div class="fvalue green">'+money(state.balance)+'</div>'
-    +'<div class="fsub">Sem descontos: '+money(done)+'</div></div></div>'
-
-    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
-    +'<div class="flabel">Descontos do saldo</div>'
-    +'<div class="fvalue">'+money(scheduled+forecast)+'</div>'
-    +'<div class="fsub">Agendado: '+money(scheduled)+'<br>Previsto: '+money(forecast)+'</div></div></div>'
-
-    +'<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
-    +'<div class="flabel">Pode gastar por dia</div>'
-    +'<div class="fvalue green">'+money(state.perDay)+'</div>'
-    +'<div class="fsub">Por dia não útil: '+money(state.perNonWorkingDay)
-    +'<br>VR Karlinha: '+money(state.vrKarla)+'</div></div></div>'
-
-    +'<div class="page">'+headerHtml()+'<div class="twocol">'
+    +'</div>';
+  var c2='<div class="twocol">'
     +'<div class="col"><div class="coltitle red">Próximos pagamentos</div>'+listRows(payments,'')
     +'<div class="prow"><div class="name">Total</div><div class="val red">'+money(payTotal)+'</div></div></div>'
     +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
     +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
-    +'</div></div>'
-    +zoomPage('Próximos pagamentos',money(payTotal),
-      payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
-    +zoomPage('Próximas receitas',money(revTotal),
-      revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'','green')
-
-    +'<div class="page">'+headerHtml()
-    +'<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
+    +'</div>';
+  var c3='<div class="midrow"><div class="coltitle">Gastos do mês nos cartões por categoria</div>'
     +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
-    +categoriesHtml()+'</div>'
-    +zoomPage('Gastos nos cartões',money(catTotal),
-      cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'','green')
-    +(cats.length>1?zoomPage(esc(cats[1].name),money(cats[1].value),
-      'Segunda maior categoria nos cartões',''):'')
-
-    +'<div class="page">'+headerHtml()
-    +'<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml()+'</div>'
-    +zoomPage('Gasto de hoje',money(todaySpend(state)),
-      'VR + cartões · média do mês no histograma','')
-
-    +'<div class="page">'+headerHtml()+'<h2>Próximos lembretes</h2>'+remindersHtml()+'</div>'
-    +nextReminderZoom(state)
-
-    +'<div class="page">'+headerHtml()+'<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div></div>'
-    +newsZoom(0)+newsZoom(1)
+    +categoriesHtml();
+  var c4='<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml();
+  var c5='<h2>Próximos lembretes</h2>'+remindersHtml();
+  var c6='<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div>';
+  var allPages=
+    normalPage(c1)
+    +pinchPage(c1,'22% 38%',2.2)
+    +normalPage(c1,'22% 38%',2.2)
+    +pinchPage(c1,'84% 38%',2.6)
+    +normalPage(c1,'84% 38%',2.6)
+    +pinchPage(c1,'16% 88%',2.6)
+    +normalPage(c2)
+    +pinchPage(c2,'24% 55%',2.1)
+    +normalPage(c2,'24% 55%',2.1)
+    +pinchPage(c2,'76% 55%',2.1)
+    +normalPage(c3)
+    +pinchPage(c3,'50% 55%',2.0)
+    +normalPage(c4)
+    +pinchPage(c4,'50% 60%',1.9)
+    +normalPage(c5)
+    +pinchPage(c5,'35% 45%',2.2)
+    +normalPage(c6)
+    +pinchPage(c6,'50% 35%',2.0)
+    +normalPage(c6,'50% 35%',2.0)
+    +pinchPage(c6,'50% 70%',2.0)
 ;
   app.innerHTML=allPages;
   if(vision==='normal'){
+    var keep=[0,6,10,12,14,16];
     var ps=app.getElementsByClassName('page');
     for(var k=ps.length-1;k>=0;k--){
-      if(ps[k].getAttribute('data-v')==='focus')
-        ps[k].parentNode.removeChild(ps[k]);
+      if(keep.indexOf(k)<0)ps[k].parentNode.removeChild(ps[k]);
     }
   }
   document.body.className=(vision==='focus'?'vision-focus':'');
