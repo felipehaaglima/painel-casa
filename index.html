@@ -93,7 +93,10 @@
   .legend { font-size:3vmin; color:#c9c9c9; } .legend b.vr { color:#2ecc71; }
   .focus { display:flex; flex-direction:column; justify-content:center; height:100%; }
   .focus .flabel { color:#e8e8e8; font-size:5.5vmin; font-weight:600; text-transform:uppercase; letter-spacing:3px; }
-  .focus .fvalue { color:#fff; font-size:24vmin; font-weight:700; line-height:1.05; white-space:nowrap; }
+  .focus .fvalue { color:#fff; }
+  .focus .fvalue.green { color:#2ecc71; }
+  .focus .fvalue.red { color:#ff5a5a; }
+  .focus .fvalue { font-size:24vmin; font-weight:700; line-height:1.05; white-space:nowrap; }
   .focus .fsub { color:#fff; font-size:6.5vmin; margin-top:2vh; line-height:1.5; }
   @keyframes zoomIn {
     from { transform:scale(.82); opacity:.4; }
@@ -349,15 +352,15 @@ function render(force){
   var c6='<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div>';
   var allPages=
     normalPage(c1)
-    +zoomPage('Saldo '+esc(state.monthLabel||'')+' com descontos',money(state.balance),'Sem descontos: '+money(done))
+    +zoomPage('Saldo '+esc(state.monthLabel||'')+' com descontos',money(state.balance),'Sem descontos: '+money(done),'green')
     +normalPage(c1)
     +zoomPage('Descontos',money(scheduled+forecast),'Agendado: '+money(scheduled)+'<br>Previsto: '+money(forecast))
     +normalPage(c1)
-    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay)+'<br>VR Karlinha: '+money(state.vrKarla))
+    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay)+'<br>VR Karlinha: '+money(state.vrKarla),'green')
     +normalPage(c2)
-    +zoomPage('Próximos pagamentos',money(payTotal),payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'')
+    +zoomPage('Próximos pagamentos',money(payTotal),payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
     +normalPage(c2)
-    +zoomPage('Próximas receitas',money(revTotal),revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'')
+    +zoomPage('Próximas receitas',money(revTotal),revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'','green')
     +normalPage(c3)
     +zoomPage('Gastos nos cartões',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
     +normalPage(c4)
