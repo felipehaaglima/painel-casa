@@ -6,11 +6,11 @@ const { approvedDevice } = require('../lib/auth');
 const FEEDS = process.env.NEWS_RSS_URL
   ? [{ url: process.env.NEWS_RSS_URL, source: process.env.NEWS_SOURCE || 'Notícias' }]
   : [
-      { url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('Blumenau when:2d'), source: 'Google Notícias' },
+      { url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('(site:ajnoticias.com.br OR site:omunicipioblumenau.com.br OR site:ndmais.com.br OR site:nsctotal.com.br) Blumenau when:3d'), source: 'Google Notícias' },
       { url: 'https://news.google.com/rss/search?q=' + encodeURIComponent('site:ajnoticias.com.br when:3d'), source: 'AJ Notícias' },
       { url: 'https://g1.globo.com/rss/g1/sc/santa-catarina/', source: 'G1 SC' },
     ];
-const CACHE_KEY = 'painel:news:blumenau3';
+const CACHE_KEY = 'painel:news:blumenau4';
 const CACHE_MS = 30 * 60 * 1000;
 
 function decodeEntities(s) {
@@ -53,7 +53,8 @@ function parseFeed(xml, source) {
     }
     const localSources = ['ND Mais','O Município','NSC Total','Pancho','Informe Blumenau','Farol Blumenau','Prefeitura de Blumenau','prefeitura – blumenau','OCP News','Blog do Jaime','AJ Notícias'];
     const isLocal = localSources.indexOf(itemSource) >= 0;
-    if (!isLocal && title.toLowerCase().indexOf('blumenau') < 0) continue;
+    if (!isLocal) continue;
+    if (/tennis|tênis|challenger|atp|predictions|odds|apostas/i.test(title)) continue;
     const key = title.toLowerCase().replace(/[^a-z0-9 ]/g,'').split(' ').filter(Boolean).slice(0,6).join(' ');
     if (seen[key]) continue;
     seen[key] = true;
