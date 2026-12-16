@@ -325,6 +325,8 @@ function render(force){
   var payTotal=0,revTotal=0,i;
   for(i=0;i<payments.length;i++)payTotal+=Number(payments[i].value||0);
   for(i=0;i<revenues.length;i++)if(!revenues[i].food)revTotal+=Number(revenues[i].value||0);
+  var saved=Number(state.saved||0); revTotal+=saved;
+  var revList=revenues.filter(function(r){return !r.food;});
   var catTotal=0,cats=state.categories||[];
   for(i=0;i<cats.length;i++)catTotal+=Number(cats[i].value||0);
   var c1='<div class="midrow"><div><div class="label">Saldo '+esc(state.monthLabel||'')+' com descontos</div>'
@@ -341,9 +343,11 @@ function render(force){
   var c2='<div class="twocol">'
     +'<div class="col"><div class="coltitle red">Próximos pagamentos</div>'+listRows(payments,'')
     +'<div class="prow"><div class="name">Total</div><div class="val red">'+money(payTotal)+'</div></div></div>'
-    +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revenues,'green')
-    +'<div class="prow"><div class="name">Total dinheiro</div><div class="val green">'+money(revTotal)+'</div></div></div>'
-    +'</div>';
+    +'<div class="col"><div class="coltitle green">Próximas receitas</div>'+listRows(revList,'green')
+    +'<div class="prow"><div><div class="when">já caiu</div><div class="name">Guardado pra pagar</div></div><div class="val green">'+money(saved)+'</div></div>'
+    +'<div class="prow"><div class="name">Total receita</div><div class="val green">'+money(revTotal)+'</div></div></div>'
+    +'</div>'
+    +'<div class="prow" style="margin-top:2vh;border-top:1px solid #333;padding-top:1.5vh"><div class="name">Receita − pagamentos</div><div class="val '+((revTotal-payTotal)>=0?'green':'red')+'">'+money(revTotal-payTotal)+'</div></div>';
   var c3='<div class="midrow"><div class="coltitle">Compras do mês por categoria</div>'
     +'<div class="val green" style="font-size:4vmin;font-weight:700">'+money(catTotal)+'</div></div>'
     +categoriesHtml();
@@ -362,7 +366,7 @@ function render(force){
     +normalPage(c2)
     +zoomPage('Próximos pagamentos',money(payTotal),payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
     +normalPage(c2)
-    +zoomPage('Próximas receitas',money(revTotal),revenues.length?esc(revenues[0].when)+' · '+esc(revenues[0].name)+' '+money(revenues[0].value):'','green')
+    +zoomPage('Próximas receitas',money(revTotal),'Guardado pra pagar: '+money(saved),'green')
     +normalPage(c3)
     +zoomPage('Compras do mês',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
     +normalPage(c4)
