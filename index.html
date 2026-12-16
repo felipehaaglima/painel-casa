@@ -265,6 +265,8 @@ function histogramHtml(){
   var max=1,total=0,i;
   for(i=0;i<days.length;i++){var t=Number(days[i].vr||0)+Number(days[i].card||0);total+=t;if(t>max)max=t;}
   var avg=days.length?Math.round(total/days.length):0;
+  var tots=days.map(function(d){return Number(d.vr||0)+Number(d.card||0);}).sort(function(a,b){return a-b;});
+  var med=tots.length?(tots.length%2?tots[(tots.length-1)/2]:(tots[tots.length/2-1]+tots[tots.length/2])/2):0;
   var h='<div class="hist">';
   for(i=0;i<days.length;i++){
     var vr=Number(days[i].vr||0),card=Number(days[i].card||0),tot=vr+card;
@@ -274,7 +276,7 @@ function histogramHtml(){
   }
   h+='</div><div class="hdays">';
   for(i=0;i<days.length;i++)h+='<div>'+days[i].day+'</div>';
-  h+='</div><p class="legend"><b class="vr">■</b> VR &nbsp; <b>■</b> Cartões &nbsp; média R$ '+avg+'/dia</p>';
+  h+='</div><p class="legend"><b class="vr">■</b> VR &nbsp; <b>■</b> Cartões &nbsp; média R$ '+avg+'/dia &nbsp; mediana R$ '+Math.round(med)+'/dia</p>';
   return h;
 }
 function todaySpend(st){
