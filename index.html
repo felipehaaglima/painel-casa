@@ -300,8 +300,12 @@ function newsZoom(i){
     +'<div class="fsub">'+esc(news[i].source||'')+(news[i].time?' · '+esc(news[i].time):'')
     +'</div></div></div>';
 }
+function clockPage(){
+  return '<div class="page" data-v="focus"><div class="focus" style="align-items:center;text-align:center">'
+    +'<div class="clock" style="font-size:26vmin"></div><div class="date" style="font-size:6vmin;color:#fff"></div></div></div>';
+}
 function zoomPage(label,value,sub,color){
-  return '<div class="page" data-v="focus">'+headerHtml()+'<div class="focus">'
+  return '<div class="page" data-v="focus"><div class="focus">'
     +'<div class="flabel">'+label+'</div>'
     +'<div class="fvalue '+(color||'')+'">'+value+'</div>'
     +(sub?'<div class="fsub">'+sub+'</div>':'')+'</div></div>';
@@ -357,35 +361,26 @@ function render(force){
   var c4='<div class="coltitle">Histograma de gastos · VR + cartões</div>'+histogramHtml();
   var c5='<h2>Próximos lembretes</h2>'+remindersHtml();
   var c6='<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div>';
-  var allPages=
-    normalPage(c1)
+  var focusPages=
+    clockPage()
     +zoomPage('Saldo '+esc(state.monthLabel||'')+' com descontos',money(state.balance),'Sem descontos: '+money(done),'green')
-    +normalPage(c1)
     +zoomPage('Descontos',money(scheduled+forecast),'Agendado: '+money(scheduled)+'<br>Previsto: '+money(forecast))
-    +normalPage(c1)
-    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay)+'<br>VRs total: '+money(Number(state.vrFelipe||0)+Number(state.vrKarla||0)),'green')
-    +normalPage(c1)
+    +zoomPage('Pode gastar por dia',money(state.perDay),'Por dia não útil: '+money(state.perNonWorkingDay),'green')
     +zoomPage('VRs total',money(Number(state.vrFelipe||0)+Number(state.vrKarla||0)),'Felipe: '+money(state.vrFelipe)+'<br>Karlinha: '+money(state.vrKarla),'green')
-    +normalPage(c2)
     +zoomPage('Próximos pagamentos',money(payTotal),payments.length?esc(payments[0].when)+' · '+esc(payments[0].name)+' '+money(payments[0].value):'','red')
-    +normalPage(c2)
     +zoomPage('Próximas receitas',money(revTotal),'Guardado pra pagar: '+money(saved),'green')
+    +zoomPage('Receita − pagamentos',money(revTotal-payTotal),'', (revTotal-payTotal)>=0?'green':'red')
+    +clockPage()
     +normalPage(c3)
     +zoomPage('Compras do mês',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
     +normalPage(c4)
     +zoomPage('Gasto de hoje',money(todaySpend(state)),'VR + cartões')
     +normalPage(c5)
-    +nextReminderZoom(state)
     +normalPage(c6)
 ;
+  var normalPages=normalPage(c1)+normalPage(c2)+normalPage(c3)+normalPage(c4)+normalPage(c5)+normalPage(c6);
+  var allPages=(vision==='focus')?focusPages:normalPages;
   app.innerHTML=allPages;
-  if(vision==='normal'){
-    var keep=[0,8,12,14,16,18];
-    var ps=app.getElementsByClassName('page');
-    for(var k=ps.length-1;k>=0;k--){
-      if(keep.indexOf(k)<0)ps[k].parentNode.removeChild(ps[k]);
-    }
-  }
   document.body.className=(vision==='focus'?'vision-focus':'');
   if(!vision)showChooser();
   showPage(page);
