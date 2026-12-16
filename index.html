@@ -102,7 +102,7 @@
   .page.active .focus { animation:zoomIn .9s cubic-bezier(.22,.9,.3,1) both; transform-origin:center center; }
   .zoomwrap { flex:1; display:flex; flex-direction:column; justify-content:center; will-change:transform; }
   @keyframes pinchZoom { from { transform:scale(1) translateX(0); } to { transform:scale(var(--zs,2.3)) translateX(var(--tx,0)); } }
-  .page.active .zoomwrap { animation:pinchZoom 1.4s cubic-bezier(.25,.8,.3,1) both; }
+  .page.active .zoomwrap.pinch { animation:pinchZoom 1.4s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes pinchOut { from { transform:scale(var(--zs,2.3)) translateX(var(--tx,0)); } to { transform:scale(1) translateX(0); } }
   .page.active .zoomout { animation:pinchOut 1s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes settleIn {
@@ -307,7 +307,7 @@ function normalPage(content,origin,scale,tx){
 }
 function pinchPage(content,origin,scale,tx){
   return '<div class="page" data-v="focus">'+headerHtml()
-    +'<div class="zoomwrap" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+';--tx:'+(tx||'0')+'">'
+    +'<div class="zoomwrap pinch" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+';--tx:'+(tx||'0')+'">'
     +content+'</div></div>';
 }
 function render(force){
