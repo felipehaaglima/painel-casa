@@ -60,6 +60,9 @@
   .header { display:flex; justify-content:space-between; align-items:flex-start;
             border-bottom:1px solid #222; padding-bottom:1.6vh; margin-bottom:2.2vh; }
   .header .clock { font-size:9vmin; }
+  body.vision-focus .header .clock { font-size:11vmin; }
+  body.vision-focus .header .date { font-size:4.5vmin; color:#fff; }
+  body.vision-focus .header .wcols, body.vision-focus .header .label { display:none; }
   .header .date { font-size:3.4vmin; margin:.6vh 0 0; }
   .wcols { display:flex; text-align:center; }
   .wcol { width:17vmin; }
@@ -373,6 +376,7 @@ function render(){
         ps[k].parentNode.removeChild(ps[k]);
     }
   }
+  document.body.className=(vision==='focus'?'vision-focus':'');
   if(!vision)showChooser();
   showPage(page);
   tick();
