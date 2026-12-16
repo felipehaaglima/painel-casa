@@ -233,7 +233,7 @@ function scheduleRotate(delay){
   if(rotateTimer)clearTimeout(rotateTimer);
   rotateTimer=setTimeout(function(){
     if(approved){showPage(page+1);}
-    scheduleRotate(10000);
+    scheduleRotate(5000);
   },delay);
 }
 function manualNav(dir){
@@ -510,7 +510,7 @@ function check(){
     try{
       var r=JSON.parse(xhr.responseText);
       if(r.status==='approved'){
-        if(!approved){page=0;pageCount=6;scheduleRotate(10000);}
+        if(!approved){page=0;pageCount=6;scheduleRotate(5000);}
         approved=true;
         loadState();loadNews();loadWeather();loadPhoto();
         if(!stateTimer){stateTimer=setInterval(function(){loadState();loadNews();loadWeather();},60000);}
