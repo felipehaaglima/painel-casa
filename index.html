@@ -110,7 +110,7 @@
     from { transform:scale(1.12); opacity:.6; }
     to { transform:scale(1); opacity:1; }
   }
-  .page.active > *:not(.focus):not(header) { animation:settleIn .7s ease-out both; }
+
   #chooser { position:fixed; top:0; left:0; right:0; bottom:0; background:#000; z-index:20;
              display:flex; flex-direction:column; justify-content:center; padding:6vh 8vw; }
   #chooser button { background:#141414; color:#f2f2f2; border:1px solid #333; border-radius:2vmin;
@@ -169,7 +169,7 @@ if(!deviceId||!secret){deviceId=rand(24);secret=rand(48);
   localStorage.setItem('painel:deviceId',deviceId);localStorage.setItem('painel:secret',secret);}
 var app=document.getElementById('app');
 var dotsEl=document.getElementById('dots');
-var state=null, news=null, weather=null, approved=false, stateTimer=null;
+var state=null, news=null, weather=null, approved=false, stateTimer=null, lastRenderKey='';
 var page=0, pageCount=6, rotateTimer=null;
 var vision=localStorage.getItem('painel:vision')||'';
 
@@ -311,8 +311,11 @@ function pinchPage(content,origin,scale){
     +'<div class="zoomwrap" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+'">'
     +content+'</div></div>';
 }
-function render(){
+function render(force){
   if(!approved||!state)return;
+  var key=JSON.stringify(state)+'|'+JSON.stringify(news)+'|'+JSON.stringify(weather)+'|'+vision;
+  if(!force&&key===lastRenderKey)return;
+  lastRenderKey=key;
   var scheduled=Number(state.scheduled||0), forecast=Number(state.forecast||0);
   var done=state.done!==undefined&&state.done!==null?Number(state.done)
     :Number(state.balance||0)+scheduled+forecast;
