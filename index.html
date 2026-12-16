@@ -310,10 +310,10 @@ function zoomPage(label,value,sub,color){
     +'<div class="fvalue '+(color||'')+'">'+value+'</div>'
     +(sub?'<div class="fsub">'+sub+'</div>':'')+'</div></div>';
 }
-function normalPage(content,origin,scale,tx){
+function normalPage(content,origin,scale,tx,noHeader){
   var st=origin?' style="transform-origin:'+origin+';--zs:'+(scale||2.3)+';--tx:'+(tx||'0')+'"':'';
   var cls=origin?'zoomwrap zoomout':'zoomwrap';
-  return '<div class="page">'+headerHtml()+'<div class="'+cls+'"'+st+'>'+content+'</div></div>';
+  return '<div class="page">'+(noHeader?'':headerHtml())+'<div class="'+cls+'"'+st+'>'+content+'</div></div>';
 }
 function pinchPage(content,origin,scale,tx){
   return '<div class="page" data-v="focus">'+headerHtml()
@@ -371,12 +371,12 @@ function render(force){
     +zoomPage('Próximas receitas',money(revTotal),'Guardado pra pagar: '+money(saved),'green')
     +zoomPage('Receita − pagamentos',money(revTotal-payTotal),'', (revTotal-payTotal)>=0?'green':'red')
     +clockPage()
-    +normalPage(c3)
+    +normalPage(c3,null,null,null,true)
     +zoomPage('Compras do mês',money(catTotal),cats.length?'Maior categoria: '+esc(cats[0].name)+' '+money(cats[0].value):'')
-    +normalPage(c4)
+    +normalPage(c4,null,null,null,true)
     +zoomPage('Gasto de hoje',money(todaySpend(state)),'VR + cartões')
-    +normalPage(c5)
-    +normalPage(c6)
+    +normalPage(c5,null,null,null,true)
+    +normalPage(c6,null,null,null,true)
 ;
   var normalPages=normalPage(c1)+normalPage(c2)+normalPage(c3)+normalPage(c4)+normalPage(c5)+normalPage(c6);
   var allPages=(vision==='focus')?focusPages:normalPages;
