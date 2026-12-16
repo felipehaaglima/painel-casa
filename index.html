@@ -101,9 +101,9 @@
   }
   .page.active .focus { animation:zoomIn .9s cubic-bezier(.22,.9,.3,1) both; transform-origin:center center; }
   .zoomwrap { flex:1; display:flex; flex-direction:column; justify-content:center; will-change:transform; }
-  @keyframes pinchZoom { from { transform:scale(1); } to { transform:scale(var(--zs,2.3)); } }
+  @keyframes pinchZoom { from { transform:scale(1) translateX(0); } to { transform:scale(var(--zs,2.3)) translateX(var(--tx,0)); } }
   .page.active .zoomwrap { animation:pinchZoom 1.4s cubic-bezier(.25,.8,.3,1) both; }
-  @keyframes pinchOut { from { transform:scale(var(--zs,2.3)); } to { transform:scale(1); } }
+  @keyframes pinchOut { from { transform:scale(var(--zs,2.3)) translateX(var(--tx,0)); } to { transform:scale(1) translateX(0); } }
   .page.active .zoomout { animation:pinchOut 1s cubic-bezier(.25,.8,.3,1) both; }
   @keyframes settleIn {
     from { transform:scale(1.12); opacity:.6; }
@@ -300,14 +300,14 @@ function zoomPage(label,value,sub,color){
     +'<div class="fvalue '+(color||'')+'">'+value+'</div>'
     +(sub?'<div class="fsub">'+sub+'</div>':'')+'</div></div>';
 }
-function normalPage(content,origin,scale){
-  var st=origin?' style="transform-origin:'+origin+';--zs:'+(scale||2.3)+'"':'';
+function normalPage(content,origin,scale,tx){
+  var st=origin?' style="transform-origin:'+origin+';--zs:'+(scale||2.3)+';--tx:'+(tx||'0')+'"':'';
   var cls=origin?'zoomwrap zoomout':'zoomwrap';
   return '<div class="page">'+headerHtml()+'<div class="'+cls+'"'+st+'>'+content+'</div></div>';
 }
-function pinchPage(content,origin,scale){
+function pinchPage(content,origin,scale,tx){
   return '<div class="page" data-v="focus">'+headerHtml()
-    +'<div class="zoomwrap" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+'">'
+    +'<div class="zoomwrap" style="transform-origin:'+origin+';--zs:'+(scale||2.3)+';--tx:'+(tx||'0')+'">'
     +content+'</div></div>';
 }
 function render(force){
@@ -349,10 +349,10 @@ function render(force){
   var c6='<h2>Notícias de Blumenau</h2><div class="news">'+newsHtml()+'</div>';
   var allPages=
     normalPage(c1)
-    +pinchPage(c1,'30% 42%',1.9)
-    +normalPage(c1,'30% 42%',1.9)
-    +pinchPage(c1,'76% 42%',2.2)
-    +normalPage(c1,'76% 42%',2.2)
+    +pinchPage(c1,'32% 42%',1.75,'7vw')
+    +normalPage(c1,'32% 42%',1.75,'7vw')
+    +pinchPage(c1,'74% 42%',2.0,'-5vw')
+    +normalPage(c1,'74% 42%',2.0,'-5vw')
     +pinchPage(c1,'20% 85%',2.2)
     +normalPage(c2)
     +pinchPage(c2,'24% 55%',2.1)
